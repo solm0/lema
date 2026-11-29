@@ -144,12 +144,12 @@ export default function AccountDeletionPage() {
 
         {deleted ? (
           <section aria-live="polite">
-            <h1 style={titleStyle}>{messages.successTitle}</h1>
+            <h1 className="font-body" style={titleStyle}>{messages.successTitle}</h1>
             <p style={bodyStyle}>{messages.successBody}</p>
           </section>
         ) : (
           <>
-            <h1 style={titleStyle}>{messages.title}</h1>
+            <h1 className="font-body" style={titleStyle}>{messages.title}</h1>
             <p style={bodyStyle}>{messages.intro}</p>
 
             <section style={warningStyle}>
@@ -219,16 +219,17 @@ export default function AccountDeletionPage() {
 
 const pageStyle: CSSProperties = {
   minHeight: "100vh",
-  padding: "56px 20px 80px",
-  color: "#171717",
+  padding: "144px 24px 96px",
+  background: "var(--app-page-bg)",
+  color: "var(--app-text)",
 };
 
 const cardStyle: CSSProperties = {
   maxWidth: "680px",
   margin: "0 auto",
   padding: "36px",
-  background: "#ffffff",
-  border: "1px solid #e5e5e5",
+  background: "var(--app-surface-raised)",
+  border: "1px solid var(--app-border)",
   borderRadius: "16px",
   boxShadow: "0 12px 32px rgba(0, 0, 0, 0.06)",
   wordBreak: "keep-all",
@@ -236,10 +237,10 @@ const cardStyle: CSSProperties = {
 };
 
 const localeRowStyle: CSSProperties = { marginBottom: "24px" };
-const localeStyle: CSSProperties = { marginRight: "12px", color: "#737373" };
-const activeLocaleStyle: CSSProperties = { ...localeStyle, color: "#171717", fontWeight: 700 };
+const localeStyle: CSSProperties = { marginRight: "12px", color: "var(--app-neutral-500)" };
+const activeLocaleStyle: CSSProperties = { ...localeStyle, color: "var(--app-text-strong)", fontWeight: 700 };
 const titleStyle: CSSProperties = { margin: "0 0 16px", fontSize: "2rem", lineHeight: 1.25, fontWeight: 700 };
-const bodyStyle: CSSProperties = { margin: 0, color: "#525252", fontSize: "1rem", lineHeight: 1.7 };
+const bodyStyle: CSSProperties = { margin: 0, color: "var(--app-text)", fontSize: "1rem", lineHeight: 1.7 };
 const warningStyle: CSSProperties = { margin: "28px 0", padding: "20px", borderRadius: "12px", background: "#fff1f2", color: "#881337" };
 const warningTitleStyle: CSSProperties = { margin: "0 0 10px", fontSize: "1rem", fontWeight: 700 };
 const warningListStyle: CSSProperties = { margin: 0, paddingLeft: "20px", lineHeight: 1.7 };

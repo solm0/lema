@@ -1,39 +1,16 @@
 import { useEffect, useState } from "react";
-import type { Annotation, LemmaData, TextAnalysisResult } from "../components/pageTypes";
-import type { SidePanelState } from "../components/pageview/PageView";
-import { CENTRAL_API } from "../api";
-import Desk from "../components/lemma_expansions/Desk";
-import PageContent from "../components/pageview/PageContent";
 import { Download } from "lucide-react";
-
-type DemoPayload = {
-  language: string;
-  title: string;
-  description: string;
-  result: TextAnalysisResult;
-  lemma_info: Record<string, LemmaData>;
-};
+import { CENTRAL_API } from "../api";
 
 type DesktopPlatform = "macOS" | "Linux" | "Windows";
-type DesktopVersion = {
-  version: string;
-  platforms: Record<DesktopPlatform, string>;
-};
-
-type AndroidVersion = {
-  version: string;
-  href: string;
-};
-
-type ReleaseCatalog = {
-  desktop: DesktopVersion[];
-  android: AndroidVersion[];
-};
-
+type DesktopVersion = { version: string; platforms: Record<DesktopPlatform, string> };
+type AndroidVersion = { version: string; href: string };
+type ReleaseCatalog = { desktop: DesktopVersion[]; android: AndroidVersion[] };
 type MutableDesktopVersion = {
   version: string;
   platforms: Partial<Record<DesktopPlatform, string>>;
 };
+type HfTreeEntry = { path?: string; type?: string };
 
 const HF_REPO_ID = "solm0/nautilus-releases";
 const HF_API_TREE_URL = `https://huggingface.co/api/datasets/${HF_REPO_ID}/tree/main/releases?recursive=1&expand=0`;
@@ -42,37 +19,15 @@ const CHROME_EXTENSION_URL =
   "https://chromewebstore.google.com/detail/nautilus/fedaaafnilhpkoknpbkkppicjkalgflk?hl=en-US&utm_source=ext_sidebar";
 const GOOGLE_PLAY_URL = "https://play.google.com/store/apps/details?id=com.solmi.lema&pli=1";
 
-type HfTreeEntry = {
-  path?: string;
-  type?: string;
-};
-
 async function readJsonOrThrow<T>(response: Response, fallbackMessage: string) {
-  if (!response.ok) {
+  if (!response.ok || !response.headers.get("content-type")?.includes("application/json")) {
     throw new Error(fallbackMessage);
   }
-
-  const contentType = response.headers.get("content-type") ?? "";
-
-  if (!contentType.includes("application/json")) {
-    const bodyPreview = (await response.text()).slice(0, 120);
-    throw new Error(
-      `${fallbackMessage} Expected JSON but received ${contentType || "unknown content type"}: ${bodyPreview}`,
-    );
-  }
-
   return response.json() as Promise<T>;
 }
 
 function compareVersionsDesc(a: string, b: string) {
-  return b.localeCompare(a, undefined, {
-    numeric: true,
-    sensitivity: "base",
-  });
-}
-
-function buildHfResolveUrl(pathInRepo: string) {
-  return `${HF_RESOLVE_BASE}/${pathInRepo}`;
+  return b.localeCompare(a, undefined, { numeric: true, sensitivity: "base" });
 }
 
 function buildReleaseCatalogFromHfTree(entries: HfTreeEntry[]): ReleaseCatalog {
@@ -80,28 +35,18 @@ function buildReleaseCatalogFromHfTree(entries: HfTreeEntry[]): ReleaseCatalog {
   const androidReleases = new Map<string, AndroidVersion>();
 
   for (const entry of entries) {
-    if (entry.type !== "file" || typeof entry.path !== "string") {
-      continue;
-    }
-
+    if (entry.type !== "file" || typeof entry.path !== "string") continue;
     const parts = entry.path.split("/");
-    if (parts.length < 4 || parts[0] !== "releases") {
-      continue;
-    }
+    if (parts.length < 4 || parts[0] !== "releases") continue;
 
     const platform = parts[1];
-    const tag = parts[2];
-    const versionMatch = tag.match(/^app-(desktop|android)-v(\d+\.\d+\.\d+)$/);
-
-    if (!versionMatch) {
-      continue;
-    }
-
+    const versionMatch = parts[2].match(/^app-(desktop|android)-v(\d+\.\d+\.\d+)$/);
+    if (!versionMatch) continue;
     const version = versionMatch[2];
 
     if (platform === "desktop" && parts.length >= 5) {
       const artifactFolder = parts[3];
-      const filename = parts[parts.length - 1];
+      const filename = parts.at(-1) ?? "";
       const platformKey = {
         "lema-electron-macos": "macOS",
         "lema-electron-linux": "Linux",
@@ -110,43 +55,18 @@ function buildReleaseCatalogFromHfTree(entries: HfTreeEntry[]): ReleaseCatalog {
         "nautilus-electron-linux": "Linux",
         "nautilus-electron-windows": "Windows",
       }[artifactFolder] as DesktopPlatform | undefined;
+      if (!platformKey) continue;
+      if (platformKey === "macOS" && !filename.endsWith(".dmg")) continue;
+      if (platformKey === "Linux" && !filename.endsWith(".AppImage")) continue;
+      if (platformKey === "Windows" && !filename.endsWith(".exe")) continue;
 
-      if (!platformKey) {
-        continue;
-      }
-
-      if (platformKey === "macOS" && !filename.endsWith(".dmg")) {
-        continue;
-      }
-
-      if (platformKey === "Linux" && !filename.endsWith(".AppImage")) {
-        continue;
-      }
-
-      if (platformKey === "Windows" && !filename.endsWith(".exe")) {
-        continue;
-      }
-
-      const release: MutableDesktopVersion = desktopReleases.get(version) ?? {
-        version,
-        platforms: {},
-      };
-
-      release.platforms[platformKey] = buildHfResolveUrl(entry.path);
+      const release = desktopReleases.get(version) ?? { version, platforms: {} };
+      release.platforms[platformKey] = `${HF_RESOLVE_BASE}/${entry.path}`;
       desktopReleases.set(version, release);
     }
 
-    if (platform === "android") {
-      const filename = parts[parts.length - 1];
-
-      if (!filename.endsWith(".apk")) {
-        continue;
-      }
-
-      androidReleases.set(version, {
-        version,
-        href: buildHfResolveUrl(entry.path),
-      });
+    if (platform === "android" && parts.at(-1)?.endsWith(".apk")) {
+      androidReleases.set(version, { version, href: `${HF_RESOLVE_BASE}/${entry.path}` });
     }
   }
 
@@ -158,40 +78,30 @@ function buildReleaseCatalogFromHfTree(entries: HfTreeEntry[]): ReleaseCatalog {
         version: release.version,
         platforms: release.platforms as Record<DesktopPlatform, string>,
       })),
-    android: Array.from(androidReleases.values())
-      .sort((a, b) => compareVersionsDesc(a.version, b.version)),
+    android: Array.from(androidReleases.values()).sort((a, b) =>
+      compareVersionsDesc(a.version, b.version),
+    ),
   };
 }
 
 async function loadReleaseCatalog() {
   const apiResponse = await fetch(`${CENTRAL_API}/releases`);
-
   if (apiResponse.ok) {
-    return readJsonOrThrow<ReleaseCatalog>(
-      apiResponse,
+    return readJsonOrThrow<ReleaseCatalog>(apiResponse, "Could not load release catalog.");
+  }
+  if (apiResponse.status !== 404) throw new Error("Could not load release catalog.");
+  return buildReleaseCatalogFromHfTree(
+    await readJsonOrThrow<HfTreeEntry[]>(
+      await fetch(HF_API_TREE_URL),
       "Could not load release catalog.",
-    );
-  }
-
-  if (apiResponse.status !== 404) {
-    throw new Error("Could not load release catalog.");
-  }
-
-  const hfResponse = await fetch(HF_API_TREE_URL);
-  const tree = await readJsonOrThrow<HfTreeEntry[]>(
-    hfResponse,
-    "Could not load release catalog.",
+    ),
   );
-
-  return buildReleaseCatalogFromHfTree(tree);
 }
 
+const downloadButtonClass =
+  "inline-flex h-12 w-auto items-center justify-center gap-1 rounded-full border border-neutral-200 bg-neutral-100 px-4 text-sm font-medium text-neutral-600 transition-colors hover:bg-neutral-200 hover:text-neutral-700 md:h-10";
+
 function LandingApp() {
-  const [demo, setDemo] = useState<DemoPayload | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [panel, setPanel] = useState<SidePanelState>(null);
-  const [annotations, setAnnotations] = useState<Annotation[]>([]);
-  const [selectedLemma, setSelectedLemma] = useState<LemmaData | null>(null);
   const [releaseCatalog, setReleaseCatalog] = useState<ReleaseCatalog>({
     desktop: [],
     android: [],
@@ -199,250 +109,53 @@ function LandingApp() {
 
   useEffect(() => {
     let cancelled = false;
-
-    const loadDemo = async () => {
-      try {
-        const response = await fetch(`${CENTRAL_API}/demo/landing/en`);
-        const payload = await readJsonOrThrow<DemoPayload>(
-          response,
-          "Could not load demo data.",
-        );
-
-        if (cancelled) {
-          return;
-        }
-
-        const firstLemma = Object.values(payload.lemma_info)[0] ?? null;
-
-        setDemo(payload);
-        setSelectedLemma(firstLemma);
-      } catch (fetchError) {
-        if (cancelled) {
-          return;
-        }
-
-        setError(
-          fetchError instanceof Error
-            ? fetchError.message
-            : "Could not load demo data.",
-        );
-      }
-    };
-
-    void loadDemo();
-
-    return () => {
-      cancelled = true;
-    };
+    void loadReleaseCatalog()
+      .then((catalog) => {
+        if (!cancelled) setReleaseCatalog(catalog);
+      })
+      .catch((error) => console.error(error));
+    return () => { cancelled = true; };
   }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    const fetchReleaseCatalog = async () => {
-      try {
-        const payload = await loadReleaseCatalog();
-
-        if (cancelled) {
-          return;
-        }
-
-        setReleaseCatalog(payload);
-      } catch (fetchError) {
-        if (cancelled) {
-          return;
-        }
-
-        console.error(fetchError);
-      }
-    };
-
-    void fetchReleaseCatalog();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (panel?.type === "lemma") {
-      setSelectedLemma(panel.data);
-    }
-  }, [panel]);
 
   return (
-    <main>
-      <div className="mx-auto min-h-screen max-w-300 px-7 xl:pr-[19rem] break-keep">
-        <div className="flex flex-col gap-21 pb-21 lg:pt-14">
-
-          {/* 다운로드 */}
-          <section className="min-h-180 shrink-0 pt-21 pb-21 flex flex-col gap-14">
-            {/* <h2 className="font-pretendard text-4xl! pt-8">다운로드</h2> */}
-
-            <div className="flex flex-col gap-2">
-              <div className="flex flex-col gap-7">
-
-                <div className="flex gap-4">
-                  <p className="text-sm font-medium text-neutral-600 w-30">Desktop App</p>
-                  <div className="flex flex-col gap-3">
-                    {releaseCatalog.desktop.slice(0, 1).map((desktopVersion) => (
-                      <div
-                        key={desktopVersion.version}
-                        className="flex flex-col gap-1.5"
-                      >
-                        <p className="text-xs font-medium text-neutral-500">
-                          v{desktopVersion.version}
-                        </p>
-                        <div className="flex flex-wrap gap-3 items-center">
-                          {Object.entries(desktopVersion.platforms).map(([label, href]) => (
-                            <a
-                              key={`${desktopVersion.version}-${label}`}
-                              href={href}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="rounded-sm border border-transparent bg-neutral-900 px-4 py-2 text-sm font-medium text-neutral-200 transition-colors hover:border-neutral-300 hover:bg-neutral-200 hover:text-neutral-900 flex items-center gap-1"
-                            >
-                              {label}
-                              <Download size={14}/>
-                            </a>
-                          ))}
-                        </div>
-                      </div>
+    <main className="min-h-screen bg-[var(--app-page-bg)] px-6 pb-16 pt-28 text-[var(--app-text)] md:px-10 md:pt-40">
+      <section className="mx-auto w-full max-w-3xl">
+        <h1 className="font-body mb-10 text-3xl font-medium tracking-[-0.02em] text-[var(--app-text-strong)] md:text-4xl">
+          Download Lema
+        </h1>
+        <div className="flex flex-col gap-8">
+          <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+            <p className="text-sm font-medium">Desktop App</p>
+            <div className="flex flex-col gap-3">
+              {releaseCatalog.desktop.slice(0, 1).map((desktopVersion) => (
+                <div key={desktopVersion.version} className="flex flex-col gap-2">
+                  <p className="text-xs text-[var(--app-neutral-500)]">v{desktopVersion.version}</p>
+                  <div className="flex flex-wrap gap-3">
+                    {Object.entries(desktopVersion.platforms).map(([label, href]) => (
+                      <a key={`${desktopVersion.version}-${label}`} href={href} target="_blank" rel="noreferrer" className={downloadButtonClass}>
+                        {label}<Download size={14} />
+                      </a>
                     ))}
                   </div>
                 </div>
-
-                <div className="flex gap-4">
-                  <p className="text-sm font-medium text-neutral-600 w-30">Chrome Extension</p>
-                  <div className="flex flex-wrap gap-3 items-center">
-                    <a
-                      href={CHROME_EXTENSION_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-sm border border-transparent bg-neutral-900 px-4 py-2 text-sm font-medium text-neutral-200 transition-colors hover:border-neutral-300 hover:bg-neutral-200 hover:text-neutral-900"
-                    >
-                      Chrome Web Store에서 다운로드
-                    </a>
-                  </div>
-                </div>
-
-                <div className="flex gap-4">
-                  <p className="text-sm font-medium text-neutral-600 w-30">Android App</p>
-                  <div className="flex flex-col gap-3">
-                    <a
-                      href={GOOGLE_PLAY_URL}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="rounded-sm border border-transparent bg-neutral-900 px-4 py-2 text-sm font-medium text-neutral-200 transition-colors hover:border-neutral-300 hover:bg-neutral-200 hover:text-neutral-900"
-                    >
-                      Google Play에서 다운로드
-                    </a>
-                  </div>
-                </div>
-
-              </div>
+              ))}
             </div>
-          </section>
-
-          {/* Demos */}
-          <section id="demos" className="flex flex-col gap-7">
-            {/* <h2 className="font-pretendard text-4xl! pt-8">기능</h2> */}
-
-            <div className="grid gap-6">
-              <div className="flex w-full overflow-hidden">
-                <div className="flex-1 w-1/2 shrink-0 border border-neutral-300">
-
-                  <div className="h-[640px] min-h-0 p-4">
-                    {demo ? (
-                      <PageContent
-                        blocks={demo.result.blocks}
-                        lemmaInfo={demo.lemma_info}
-                        panelData={panel}
-                        language={demo.language}
-                        setPanelData={setPanel}
-                        annotations={annotations}
-                        setAnnotations={setAnnotations}
-                      />
-                    ) : (
-                      <DemoPlaceholder message={error ?? "Loading page demo..."} />
-                    )}
-                  </div>
-                </div>
-
-                <div className="flex-1 w-1/2 shrink-0 border border-neutral-300 border-l-0">
-
-                  <div className="h-[640px] min-h-0 p-4">
-                    {demo && selectedLemma ? (
-                      <Desk
-                        key={selectedLemma.key}
-                        initialLemma={selectedLemma}
-                        onToggleInterest={async () => {}}
-                        language={demo.language}
-                        lemmaInfo={demo.lemma_info}
-                      />
-                    ) : (
-                      <DemoPlaceholder message={error ?? "Loading lemma demo..."} />
-                    )}
-                  </div>
-                </div>
-              </div>
-              
-            </div>
-
-          </section>
-
-          {/* use */}
-          <section id="use" className="flex flex-col gap-7">
-            {/* <h2 className="font-pretendard text-4xl! pt-8">입력</h2> */}
-
-            <div className="flex gap-4 flex-col">
-              <div className="flex gap-4">
-                <div className="flex-1 py-4 flex flex-col gap-4">
-                  <p className="text-2xl font-semibold">직접 입력</p>
-                </div>
-                <div className="flex-1">
-                  <img src="/landing/landing_4.png" />
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="flex-1 py-4 flex flex-col gap-4">
-                  <p className="text-2xl font-semibold">음악 가사 입력</p>
-                  <p>맥과 안드로이드에서 유튜브 뮤직, 스포티파이 등의 재생을 감지하면 LRCLIB에서 가사를 불러와 바로 저장하고 분석할 수 있습니다.</p>
-                </div>
-                <div className="flex-1 ">
-                  <img src="/landing/landing_5.png" />
-                </div>
-              </div>
-              <div className="flex gap-4">
-                <div className="flex-1 py-4 flex flex-col gap-4">
-                  <p className="text-2xl font-semibold">크롬 익스텐션을 사용해 입력</p>
-                  <p>웹에서 원하는 텍스트 영역을 선택해 바로 저장하고 분석할 수 있습니다.</p>
-                </div>
-                <div className="flex-1 ">
-                  <img src="/landing/landing_6.png" />
-                </div>
-              </div>
-            </div>
-          </section>
-
-          
-
-
-          
-
-
+          </div>
+          <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+            <p className="text-sm font-medium">Chrome Extension</p>
+            <a href={CHROME_EXTENSION_URL} target="_blank" rel="noreferrer" className={`${downloadButtonClass} w-fit`}>
+              Chrome Web Store에서 다운로드
+            </a>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+            <p className="text-sm font-medium">Android App</p>
+            <a href={GOOGLE_PLAY_URL} target="_blank" rel="noreferrer" className={`${downloadButtonClass} w-fit`}>
+              Google Play에서 다운로드
+            </a>
+          </div>
         </div>
-
-      </div>
+      </section>
     </main>
-  );
-}
-
-function DemoPlaceholder({ message }: { message: string }) {
-  return (
-    <div className="flex h-full items-center justify-center px-6 text-center text-sm text-neutral-500">
-      {message}
-    </div>
   );
 }
 

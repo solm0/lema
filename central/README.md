@@ -1,7 +1,7 @@
 ## English landing lookup
 
-`POST /api/landing/lookup`과 `POST /api/landing/lookup_batch`는 랜딩 데모의
-동적 영어 lemma 확장만을 위한 공개 읽기 전용 API입니다. 두 endpoint는
+`POST /api/landing/lookup`과 `POST /api/landing/lookup_batch`는 웹 클라이언트의
+영어 lemma 확장을 위한 공개 읽기 전용 API입니다. 두 endpoint는
 `central/data/static/en/<version>/lemma_pack.db`만 읽으며, NLP 분석 모델을
 실행하거나 모바일 분석·조회 API를 대체하지 않습니다. 중앙 배포본에는 이 영어
 SQLite만 유지하고, 다른 언어의 pack DB와 모델 파일은 배포하지 않습니다.

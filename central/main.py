@@ -12,7 +12,6 @@ from fastapi.staticfiles import StaticFiles
 from routers.auth_router import router as auth_router
 from routers.lemmas_router import router as lemmas_router
 from routers.internal_router import router as internal_router
-from routers.demo_router import router as demo_router
 from routers.landing_lookup_router import router as landing_lookup_router
 from routers.version_router import router as version_router
 
@@ -43,7 +42,6 @@ app.add_middleware(
 app.include_router(auth_router)
 app.include_router(lemmas_router)
 app.include_router(internal_router)
-app.include_router(demo_router)
 app.include_router(landing_lookup_router)
 app.include_router(version_router)
 

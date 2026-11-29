@@ -87,6 +87,11 @@ html[data-theme="lema-light"] {
   font-family: var(--font-body-ja);
 }
 
+.exhibition-font,
+.exhibition-font * {
+  font-family: "proxima-nova-hangeul", sans-serif;
+}
+
 @keyframes recap-shake {
   0%, 100% { transform: translateX(0); }
   16% { transform: translateX(-5px); }

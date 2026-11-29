@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 
 type LandingFooterProps = {
-  backgroundHref: string;
   chromePrivacyHref: string;
   androidPrivacyHref: string;
   accountDeletionHref: string;
@@ -11,24 +10,17 @@ const linkClassName =
   "w-fit text-neutral-500 transition-colors hover:text-neutral-900";
 
 function LandingFooter({
-  backgroundHref,
   chromePrivacyHref,
   androidPrivacyHref,
   accountDeletionHref,
 }: LandingFooterProps) {
   return (
-    <footer className="relative px-5 py-12 text-neutral-900">
-      <div className="mx-auto grid w-full max-w-300 grid-cols-3 gap-x-3 text-base leading-6 sm:w-auto sm:grid-cols-[13rem_8rem_16rem] sm:justify-end sm:gap-x-6">
+    <footer className="relative bg-[var(--app-page-bg)] px-6 py-12 text-[var(--app-text)] md:px-10">
+      <div className="mx-auto grid w-full max-w-3xl gap-6 text-sm leading-6 sm:grid-cols-[1fr_auto]">
         <div className="flex min-w-0 flex-col gap-2 [overflow-wrap:anywhere]">
-          <a href="mailto:solmii.jeong@gmail.com" className={linkClassName}>
+          <a href="mailto:solmii.jeong@gmail.com" className={`${linkClassName} text-[var(--app-neutral-500)] hover:text-[var(--app-text-strong)]`}>
             solmii.jeong@gmail.com
           </a>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-2">
-          <Link to={backgroundHref} className={linkClassName}>
-            설계 배경
-          </Link>
         </div>
 
         <div className="flex min-w-0 flex-col gap-2">

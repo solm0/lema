@@ -2,12 +2,11 @@
 
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import type { CSSProperties } from "react";
 import "../index.css";
 import LandingApp from "./LandingApp";
 import AccountDeletionPage from "./AccountDeletionPage";
-import BackgroundPage from "./BackgroundPage";
 import LandingFooter from "./LandingFooter";
 import LandingHeader from "./LandingHeader";
 import { applyTheme } from "../components/useTheme";
@@ -19,12 +18,12 @@ const DEV_LANDING_HOME_PATH = "/landing/index.html";
 const DEV_CHROME_PRIVACY_PATH = "/landing/chrome-extension-privacy/index.html";
 const DEV_ANDROID_PRIVACY_PATH = "/landing/android-app-privacy/index.html";
 const DEV_ANDROID_ACCOUNT_DELETION_PATH = "/landing/android-app-account-deletion/index.html";
-const DEV_BACKGROUND_PATH = "/landing/background/index.html";
+const DEV_EXHIBITION_PATH = "/landing/exhibition/index.html";
 const PROD_HOME_PATH = "/";
 const PROD_CHROME_PRIVACY_PATH = "/chrome-extension-privacy";
 const PROD_ANDROID_PRIVACY_PATH = "/android-app-privacy";
 const PROD_ANDROID_ACCOUNT_DELETION_PATH = "/android-app-account-deletion";
-const PROD_BACKGROUND_PATH = "/background";
+const PROD_EXHIBITION_PATH = "/exhibition";
 
 function isDevLandingPath(pathname: string) {
   return pathname.startsWith("/landing/");
@@ -50,16 +49,47 @@ const androidAccountDeletionHref = buildPrivacyHref(
   DEV_ANDROID_ACCOUNT_DELETION_PATH,
   PROD_ANDROID_ACCOUNT_DELETION_PATH,
 );
-const backgroundHref = buildPrivacyHref(
-  currentPathname,
-  DEV_BACKGROUND_PATH,
-  PROD_BACKGROUND_PATH,
-);
 const homeHref = buildPrivacyHref(
   currentPathname,
   DEV_LANDING_HOME_PATH,
   PROD_HOME_PATH,
 );
+
+function ExhibitionPage() {
+  return <main aria-label="Exhibition" className="exhibition-font min-h-screen bg-[var(--app-page-bg)]" />;
+}
+
+function LandingRoutes() {
+  const { pathname } = useLocation();
+  const isExhibition = pathname === PROD_EXHIBITION_PATH || pathname === DEV_EXHIBITION_PATH;
+
+  return (
+    <>
+      {!isExhibition ? <LandingHeader homeHref={homeHref} /> : null}
+      {!isExhibition ? <div className="h-16 md:h-32 lg:hidden" aria-hidden="true" /> : null}
+      <Routes>
+        <Route path={PROD_HOME_PATH} element={<LandingApp />} />
+        <Route path={DEV_LANDING_HOME_PATH} element={<LandingApp />} />
+        <Route path={PROD_EXHIBITION_PATH} element={<ExhibitionPage />} />
+        <Route path={DEV_EXHIBITION_PATH} element={<ExhibitionPage />} />
+        <Route path={PROD_CHROME_PRIVACY_PATH} element={<PrivacyPage copies={chromePrivacyCopy} />} />
+        <Route path={DEV_CHROME_PRIVACY_PATH} element={<PrivacyPage copies={chromePrivacyCopy} />} />
+        <Route path={PROD_ANDROID_PRIVACY_PATH} element={<PrivacyPage copies={androidPrivacyCopy} accountDeletionHref={androidAccountDeletionHref} />} />
+        <Route path={DEV_ANDROID_PRIVACY_PATH} element={<PrivacyPage copies={androidPrivacyCopy} accountDeletionHref={androidAccountDeletionHref} />} />
+        <Route path={PROD_ANDROID_ACCOUNT_DELETION_PATH} element={<AccountDeletionPage />} />
+        <Route path={DEV_ANDROID_ACCOUNT_DELETION_PATH} element={<AccountDeletionPage />} />
+        <Route path="*" element={<LandingApp />} />
+      </Routes>
+      {!isExhibition ? (
+        <LandingFooter
+          chromePrivacyHref={chromePrivacyHref}
+          androidPrivacyHref={androidPrivacyHref}
+          accountDeletionHref={androidAccountDeletionHref}
+        />
+      ) : null}
+    </>
+  );
+}
 
 type PrivacyLocale = "en" | "ko";
 type PrivacyCopy = Record<
@@ -347,7 +377,7 @@ function PrivacyPage({
   return (
     <main style={pageStyle}>
       <div style={contentStyle}>
-        <h1 style={titleStyle}>{copy.title}</h1>
+        <h1 className="font-body" style={titleStyle}>{copy.title}</h1>
         <div style={localeToggleRowStyle}>
           <button
             type="button"
@@ -389,7 +419,10 @@ function PrivacyPage({
 }
 
 const pageStyle: CSSProperties = {
-  padding: "48px 20px 80px",
+  minHeight: "100vh",
+  padding: "144px 24px 96px",
+  background: "var(--app-page-bg)",
+  color: "var(--app-text)",
 };
 
 const contentStyle: CSSProperties = {
@@ -444,27 +477,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <I18nProvider locale={initialLocale}>
       <BrowserRouter>
-        <LandingHeader homeHref={homeHref} />
-        <div className="h-16 md:h-32 lg:hidden" aria-hidden="true" />
-        <Routes>
-          <Route path={PROD_HOME_PATH} element={<LandingApp />} />
-          <Route path={DEV_LANDING_HOME_PATH} element={<LandingApp />} />
-          <Route path={PROD_BACKGROUND_PATH} element={<BackgroundPage />} />
-          <Route path={DEV_BACKGROUND_PATH} element={<BackgroundPage />} />
-          <Route path={PROD_CHROME_PRIVACY_PATH} element={<PrivacyPage copies={chromePrivacyCopy} />} />
-          <Route path={DEV_CHROME_PRIVACY_PATH} element={<PrivacyPage copies={chromePrivacyCopy} />} />
-          <Route path={PROD_ANDROID_PRIVACY_PATH} element={<PrivacyPage copies={androidPrivacyCopy} accountDeletionHref={androidAccountDeletionHref} />} />
-          <Route path={DEV_ANDROID_PRIVACY_PATH} element={<PrivacyPage copies={androidPrivacyCopy} accountDeletionHref={androidAccountDeletionHref} />} />
-          <Route path={PROD_ANDROID_ACCOUNT_DELETION_PATH} element={<AccountDeletionPage />} />
-          <Route path={DEV_ANDROID_ACCOUNT_DELETION_PATH} element={<AccountDeletionPage />} />
-          <Route path="*" element={<LandingApp />} />
-        </Routes>
-        <LandingFooter
-          backgroundHref={backgroundHref}
-          chromePrivacyHref={chromePrivacyHref}
-          androidPrivacyHref={androidPrivacyHref}
-          accountDeletionHref={androidAccountDeletionHref}
-        />
+        <LandingRoutes />
       </BrowserRouter>
     </I18nProvider>
   </StrictMode>,
