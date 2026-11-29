@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import PageCore from "../PageCore";
 import { getNearestTokenIndex, getTextForRange, getTokenRect } from "../pageUtils";
 import { IconButton } from "../util/Button";
-import { Link, MessageSquareMore, Smile } from "lucide-react";
+import { Copy, Link, MessageSquareMore, Smile } from "lucide-react";
 import type { Annotation, EmojiAnnotation, LemmaData, TextBlock, UserLemmaExampleCapture } from "../pageTypes";
 import { Gutter } from "./Gutter";
 import type { SidePanelState } from "./PageView";
@@ -19,6 +19,21 @@ import TextButton from "../util/Button";
 
 const LONG_PRESS_MS = 600;
 const DRAG_THRESHOLD = 8;
+
+async function copyText(text: string) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    const textArea = document.createElement("textarea");
+    textArea.value = text;
+    textArea.style.position = "fixed";
+    textArea.style.opacity = "0";
+    document.body.appendChild(textArea);
+    textArea.select();
+    document.execCommand("copy");
+    textArea.remove();
+  }
+}
 
 export default function PageContent({
   blocks,
@@ -645,6 +660,15 @@ export default function PageContent({
               className="absolute flex items-center gap-0.5 bg-neutral-50 w-auto h-8 px-1.5 py-1 border border-neutral-300/50 rounded-lg drop-shadow-xl"
               style={{ left: menu.x, top: menu.y - 6 }}
             >
+              <IconButton
+                icon={<Copy size={15} />}
+                onClick={() => {
+                  if (!finalSelection) return;
+                  void copyText(getTextForRange(blocks, finalSelection));
+                  setMenu(null);
+                }}
+                title={t("copy text")}
+              />
               <IconButton
                 icon={<MessageSquareMore size={15} />}
                 onClick={() => {

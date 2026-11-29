@@ -5,6 +5,7 @@ import type { LemmaData, UserLemmaExample } from "../pageTypes";
 import { useI18n } from "../../i18n";
 import LemmaActivityToast from "./LemmaActivityToast";
 import { isCapacitorApp } from "../../platform";
+import { useSettings } from "../useSettings";
 
 const MAX_MEMO_LENGTH = 20;
 
@@ -38,6 +39,7 @@ export default function LemmaExpansion({
   startMemoEditing?: boolean;
 }) {
   const { t } = useI18n();
+  const { settings } = useSettings();
   const [visible, setVisible] = useState(false);
   const [showKnownConfirmation, setShowKnownConfirmation] = useState(false);
   const [showCopyConfirmation, setShowCopyConfirmation] = useState(false);
@@ -133,6 +135,26 @@ export default function LemmaExpansion({
     }
 
     setShowCopyConfirmation(true);
+  };
+
+  const copyExamples = async () => {
+    const text = [...userExamples, ...data.kwic]
+      .map((example) => example.tokens.map((token) => token.surface).join(" "))
+      .filter(Boolean)
+      .join("\n");
+
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      textArea.style.position = "fixed";
+      textArea.style.opacity = "0";
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand("copy");
+      textArea.remove();
+    }
   };
 
   const saveMemo = useCallback(async () => {
@@ -279,6 +301,15 @@ export default function LemmaExpansion({
                   stroke="currentColor"
                 />
               </button>
+              {settings.show_example_copy && (
+                <button
+                  type="button"
+                  className="rounded px-1 py-0.5 text-[10px] font-medium text-neutral-400 transition-colors hover:text-neutral-700"
+                  onClick={() => void copyExamples()}
+                >
+                  {t("Copy examples")}
+                </button>
+              )}
             </div>
           </div>
 

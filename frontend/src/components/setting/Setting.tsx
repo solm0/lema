@@ -857,6 +857,14 @@ export default function Setting() {
                 toggleSetting={toggleSetting}
               />
             </div>
+            <div className="flex items-center gap-2 text-sm">
+              <span>{t("Show example copy button")}</span>
+              <SettingToggle
+                settingKey="show_example_copy"
+                value={settings.show_example_copy}
+                toggleSetting={toggleSetting}
+              />
+            </div>
             <div className="flex flex-col gap-2 text-xs text-neutral-500 items-start">
               <span>Current recap words</span>
               <span>Test: {debugRecap?.test_items.map((item) => item.lemma_key).join(", ") || "—"}</span>

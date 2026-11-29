@@ -20,6 +20,7 @@ export type AppSettings = {
   now_playing_notifications: boolean;
   hide_lemma_swipe_hint: boolean;
   show_kwic_debug: boolean;
+  show_example_copy: boolean;
   recap_languages: string[];
 };
 
@@ -30,6 +31,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   now_playing_notifications: true,
   hide_lemma_swipe_hint: false,
   show_kwic_debug: false,
+  show_example_copy: false,
   recap_languages: [],
 };
 

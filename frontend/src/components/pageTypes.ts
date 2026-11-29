@@ -47,6 +47,7 @@ export type KwicData = {
     exposed: number;
     interested: number;
     scored_tokens: number;
+    length_penalty?: number;
     length: number;
   };
 };

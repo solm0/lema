@@ -43,6 +43,9 @@ public class LemaLanguagePackPlugin extends Plugin {
     private static final int MAX_LOOKUP_ITEMS = 100;
     private static final int EXAMPLE_LIMIT = 12;
     private static final double SIMILARITY_THRESHOLD = 0.85;
+    private static final int LENGTH_PENALTY_FREE_TOKENS = 6;
+    private static final double LENGTH_PENALTY_PER_TOKEN = 0.012;
+    private static final double LENGTH_PENALTY_MAX = 0.10;
     private static final long KOREAN_ANALYZER_IDLE_SECONDS = 30;
     private static final Set<String> IGNORED_POS =
         new HashSet<>(Arrays.asList("PUNCT", "SPACE", "SYM"));
@@ -708,6 +711,14 @@ public class LemaLanguagePackPlugin extends Plugin {
         }
 
         candidates.sort((left, right) -> {
+            double leftScore = left.optJSONObject("selection_debug") != null
+                ? left.optJSONObject("selection_debug").optDouble("score", 0.0)
+                : 0.0;
+            double rightScore = right.optJSONObject("selection_debug") != null
+                ? right.optJSONObject("selection_debug").optDouble("score", 0.0)
+                : 0.0;
+            int scoreOrder = Double.compare(rightScore, leftScore);
+            if (scoreOrder != 0) return scoreOrder;
             int lengthOrder = Integer.compare(
                 left.optJSONArray("tokens") != null ? left.optJSONArray("tokens").length() : 0,
                 right.optJSONArray("tokens") != null ? right.optJSONArray("tokens").length() : 0
@@ -934,6 +945,7 @@ public class LemaLanguagePackPlugin extends Plugin {
         List<Double> familiarity = new ArrayList<>();
         List<Double> priors = new ArrayList<>();
         Set<String> interestedKeys = new HashSet<>();
+        Set<String> scoredKeys = new HashSet<>();
         int known = 0;
         int exposed = 0;
         JSONArray tokens = line.optJSONArray("tokens");
@@ -947,6 +959,7 @@ public class LemaLanguagePackPlugin extends Plugin {
                     String pos = value(unit, "pos");
                     String localKey = lemma + "_" + pos;
                     if (targetKey.equals(localKey)) continue;
+                    if (!scoredKeys.add(localKey)) continue;
                     String globalKey = lemma + "/" + pos + "/" + language;
                     JSONObject state = profile.optJSONObject(globalKey);
                     Double rank = frequencyRanks.get(localKey);
@@ -968,9 +981,14 @@ public class LemaLanguagePackPlugin extends Plugin {
         }
 
         double coverage = average(familiarity, 1.0);
+        double lengthPenalty = Math.min(
+            LENGTH_PENALTY_MAX,
+            LENGTH_PENALTY_PER_TOKEN * Math.max(0, familiarity.size() - LENGTH_PENALTY_FREE_TOKENS)
+        );
         double score = coverage
             + 0.07 * Math.min(interestedKeys.size(), 2)
             + (coverage >= 0.95 ? 0.03 : 0.0)
+            - lengthPenalty
             + (Math.abs(line.optLong("line_id")) % 1000) / 1_000_000_000.0;
 
         JSONObject output = new JSONObject();
@@ -981,6 +999,7 @@ public class LemaLanguagePackPlugin extends Plugin {
         output.put("exposed", exposed);
         output.put("interested", interestedKeys.size());
         output.put("scored_tokens", familiarity.size());
+        output.put("length_penalty", round4(lengthPenalty));
         output.put("length", tokens != null ? tokens.length() : 0);
         return output;
     }

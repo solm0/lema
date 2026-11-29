@@ -236,10 +236,10 @@ const KwicRow = forwardRef<KwicRowHandle, KwicRowProps>(function KwicRow(
       {showDebug && (
         <div
           className="pointer-events-none sticky left-1 top-0 z-30 w-max rounded-sm bg-neutral-50/85 px-1 font-mono text-[8px] leading-3 text-neutral-400"
-          title="line · length · score · coverage · known · exposed · interested · frequency prior"
+          title="line · length · score · coverage · known · exposed · interested · frequency prior · length penalty"
         >
           #{d.line_id}{d.selection_debug
-            ? ` · l${d.selection_debug.length} · s${d.selection_debug.score.toFixed(3)} · c${d.selection_debug.coverage.toFixed(3)} · k${d.selection_debug.known} · e${d.selection_debug.exposed} · i${d.selection_debug.interested} · f${d.selection_debug.frequency_prior.toFixed(3)}`
+            ? ` · l${d.selection_debug.length} · s${d.selection_debug.score.toFixed(3)} · c${d.selection_debug.coverage.toFixed(3)} · k${d.selection_debug.known} · e${d.selection_debug.exposed} · i${d.selection_debug.interested} · f${d.selection_debug.frequency_prior.toFixed(3)} · p${(d.selection_debug.length_penalty ?? 0).toFixed(3)}`
             : " · debug unavailable"}
         </div>
       )}

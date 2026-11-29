@@ -547,6 +547,23 @@ export async function fetchPageDetail(pageId: string) {
 }
 
 const MAX_LOOKUP_BATCH_ITEMS = 100;
+const NATIVE_LOOKUP_PROFILE_REFRESH_MS = 30_000;
+let nativeLookupProfileRefreshAt = 0;
+let nativeLookupProfileRefresh: Promise<void> | null = null;
+
+async function getNativeLookupProfile() {
+  if (Date.now() - nativeLookupProfileRefreshAt >= NATIVE_LOOKUP_PROFILE_REFRESH_MS) {
+    nativeLookupProfileRefresh ??= getLemmaProfile()
+      .catch(() => undefined)
+      .then(() => undefined)
+      .finally(() => {
+        nativeLookupProfileRefreshAt = Date.now();
+        nativeLookupProfileRefresh = null;
+      });
+    await nativeLookupProfileRefresh;
+  }
+  return getOfflineLemmaProfile();
+}
 
 export async function lemmaLookup(
   items: { lemma: string; pos: string }[],
@@ -559,7 +576,7 @@ export async function lemmaLookup(
       throw new Error("language_pack_required");
     }
 
-    const profile = await getOfflineLemmaProfile();
+    const profile = await getNativeLookupProfile();
     for (let start = 0; start < items.length; start += MAX_LOOKUP_BATCH_ITEMS) {
       const batch = items.slice(start, start + MAX_LOOKUP_BATCH_ITEMS);
       Object.assign(output, await lookupNativeLemmas(batch, language, profile));
@@ -591,9 +608,7 @@ export async function lemmaLookup(
     const batch = items.slice(start, start + MAX_LOOKUP_BATCH_ITEMS);
     const res = await fetch(`${LOCAL_API}/lookup_batch`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers: authHeaders() ?? { "Content-Type": "application/json" },
       body: JSON.stringify({
         items: batch,
         language,
@@ -654,7 +669,7 @@ export async function lemmaLookupOne(
     if (!(await canLookupWithNativePack(language))) {
       throw new Error("language_pack_required");
     }
-    return lookupNativeLemma(item, language, await getOfflineLemmaProfile());
+    return lookupNativeLemma(item, language, await getNativeLookupProfile());
   }
 
   if (!isElectronApp()) {
@@ -674,9 +689,7 @@ export async function lemmaLookupOne(
 
   const res = await fetch(`${LOCAL_API}/lookup`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
+    headers: authHeaders() ?? { "Content-Type": "application/json" },
     body: JSON.stringify({ ...item, language }),
   });
 

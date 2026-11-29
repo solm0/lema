@@ -106,6 +106,7 @@ const translations: Record<AppLocale, Record<string, string>> = {
     "Close sidebar": "사이드바 닫기",
     "Close pages sidebar": "페이지 사이드바 닫기",
     "copy text": "텍스트 복사",
+    "Copy examples": "예문 복사",
     "Connect to the internet to see installable languages.":
       "설치 가능한 언어를 보려면 네트워크에 연결하세요.",
     Create: "생성",
@@ -125,6 +126,7 @@ const translations: Record<AppLocale, Record<string, string>> = {
     "Delete failed": "삭제하지 못했습니다",
     "Delete this annotation?": "이 주석을 삭제할까요?",
     Debug: "디버그",
+    "Show example copy button": "예문 복사",
     "Reset vocabulary records": "어휘 기록 초기화",
     "Reset vocabulary records?": "어휘 기록을 초기화할까요?",
     "Resetting...": "초기화 중...",

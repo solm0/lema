@@ -118,6 +118,9 @@ def find_match_indices(tokens, lemma, pos):
 
 KWIC_EXAMPLE_LIMIT = 12
 KWIC_SIMILARITY_THRESHOLD = 0.85
+KWIC_LENGTH_PENALTY_FREE_TOKENS = 6
+KWIC_LENGTH_PENALTY_PER_TOKEN = 0.012
+KWIC_LENGTH_PENALTY_MAX = 0.10
 
 _SIMILARITY_IGNORED_POS = {"PUNCT", "SPACE", "SYM"}
 
@@ -167,10 +170,31 @@ def _sentence_similarity(left, right):
     return SequenceMatcher(None, left, right, autojunk=False).ratio()
 
 
+def _length_penalty(scored_tokens):
+    return min(
+        KWIC_LENGTH_PENALTY_MAX,
+        KWIC_LENGTH_PENALTY_PER_TOKEN * max(
+            scored_tokens - KWIC_LENGTH_PENALTY_FREE_TOKENS,
+            0,
+        ),
+    )
+
+
+def _candidate_sort_key(candidate):
+    """Keep desktop lookup ordering aligned with the native language pack."""
+    debug = candidate.get("selection_debug") or {}
+    return (
+        -debug.get("score", 0.0),
+        len(candidate["tokens"]),
+        candidate["line_id"],
+    )
+
+
 def _line_metrics(line, target_key, lang, user_lemma_states, frequency_ranks):
     familiarity = []
     frequency_priors = []
     interested_keys = set()
+    scored_keys = set()
     known_count = 0
     exposed_count = 0
 
@@ -179,6 +203,9 @@ def _line_metrics(line, target_key, lang, user_lemma_states, frequency_ranks):
             local_key = f'{unit["lemma"]}_{unit["pos"]}'
             if local_key == target_key:
                 continue
+            if local_key in scored_keys:
+                continue
+            scored_keys.add(local_key)
 
             global_key = f'{unit["lemma"]}/{unit["pos"]}/{lang}'
             state = user_lemma_states.get(global_key, {})
@@ -201,11 +228,12 @@ def _line_metrics(line, target_key, lang, user_lemma_states, frequency_ranks):
     coverage = sum(familiarity) / len(familiarity) if familiarity else 1.0
     interest_bonus = 0.07 * min(len(interested_keys), 2)
     threshold_bonus = 0.03 if coverage >= 0.95 else 0.0
+    length_penalty = _length_penalty(len(familiarity))
 
     # Stable tie-breaking keeps results from flickering within the daily pool.
     tie_hash = hashlib.blake2b(str(line["line_id"]).encode(), digest_size=4).digest()
     tie_breaker = int.from_bytes(tie_hash, "big") / (2**32) * 1e-6
-    score = coverage + interest_bonus + threshold_bonus + tie_breaker
+    score = coverage + interest_bonus + threshold_bonus - length_penalty + tie_breaker
     return {
         "score": round(score, 4),
         "coverage": round(coverage, 4),
@@ -217,6 +245,7 @@ def _line_metrics(line, target_key, lang, user_lemma_states, frequency_ranks):
         "exposed": exposed_count,
         "interested": len(interested_keys),
         "scored_tokens": len(familiarity),
+        "length_penalty": round(length_penalty, 4),
         "length": len(line["tokens"]),
     }
 
@@ -288,10 +317,7 @@ def sample_kwic(
 
     for line in sorted(
         candidates,
-        key=lambda candidate: (
-            len(candidate["tokens"]),
-            candidate["line_id"],
-        ),
+        key=_candidate_sort_key,
     ):
         signature = _similarity_signature(line, lemma, pos)
         if any(

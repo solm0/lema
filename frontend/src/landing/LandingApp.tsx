@@ -4,7 +4,6 @@ import type { SidePanelState } from "../components/pageview/PageView";
 import { CENTRAL_API } from "../api";
 import Desk from "../components/lemma_expansions/Desk";
 import PageContent from "../components/pageview/PageContent";
-import { Link } from "react-router-dom";
 import { Download } from "lucide-react";
 
 type DemoPayload = {
@@ -275,22 +274,6 @@ function LandingApp() {
     <main>
       <div className="mx-auto min-h-screen max-w-300 px-7 xl:pr-[19rem] break-keep">
         <div className="flex flex-col gap-21 pb-21 lg:pt-14">
-
-          {/* 개요 */}
-          <section className="min-h-180 shrink-0 pt-21 pb-21 flex flex-col gap-14">
-            <h1 className="text-4xl max-w-100 md:max-w-max leading-[1.3] tracking-[-0.02em] text-neutral-900 md:text-5xl font-medium">
-              Don't wait until everything is perfect.
-              <br/>Just dive into text.
-            </h1>
-            <div className="max-w-3xl text-base md:text-lg leading-7 text-neutral-600 flex flex-col items-start gap-4">
-              <p>
-                Lema는 외국어 콘텐츠의 독해를 문맥 정보를 활용해 돕는 도구입니다.
-              </p>
-              <Link to={'/landing/background/index.html'} className="bg-neutral-900 text-neutral-50 py-2 px-4 rounded-lg hover:rounded-3xl transition-all text-base">
-                설계 배경 →
-              </Link>
-            </div>
-          </section>
 
           {/* 다운로드 */}
           <section className="min-h-180 shrink-0 pt-21 pb-21 flex flex-col gap-14">
