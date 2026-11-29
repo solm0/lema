@@ -1,9 +1,14 @@
 /* eslint-disable react-refresh/only-export-components */
 
-import { StrictMode, useState } from "react";
+import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
 import type { CSSProperties } from "react";
+import { ArrowUp, Music4 } from "lucide-react";
+import PageContent from "../components/pageview/PageContent";
+import Desk from "../components/lemma_expansions/Desk";
+import type { Annotation, LemmaData, TextBlock } from "../components/pageTypes";
+import type { SidePanelState } from "../components/pageview/PageView";
 import "../index.css";
 import LandingApp from "./LandingApp";
 import AccountDeletionPage from "./AccountDeletionPage";
@@ -11,6 +16,7 @@ import LandingFooter from "./LandingFooter";
 import LandingHeader from "./LandingHeader";
 import { applyTheme } from "../components/useTheme";
 import { I18nProvider, resolveInitialLocale } from "../i18n";
+import lemaAppIcon from "../../assets/icon-512.png";
 
 applyTheme("lema-light");
 const initialLocale = resolveInitialLocale();
@@ -55,8 +61,387 @@ const homeHref = buildPrivacyHref(
   PROD_HOME_PATH,
 );
 
+const EXHIBITION_STEPS = [
+  "스포티파이 열어 원하는 곡을 재생하세요",
+  "알림을 클릭하거나, Lema 앱을 켜서 음악 아이콘을 누르세요",
+  "가사가 뜨면 언어 선택하고 Save!",
+  "Go to page가 나오면 터치하세요",
+  "페이지에서 진한 글자를 터치하세요",
+] as const;
+
+// Adjust these independently as the on-site demo is timed. Progress is always
+// calculated against the current step's own total duration.
+const EXHIBITION_STEP_DURATIONS_MS = [10_000, 7_200, 4_400, 3_000, 10_000] as const;
+const EXHIBITION_CYCLE_DURATION_MS = EXHIBITION_STEP_DURATIONS_MS.reduce(
+  (total, duration) => total + duration,
+  0,
+);
+
+function exhibitionWordStyle(index: number): CSSProperties {
+  // Spread the phases deterministically so approximately 40% of the words are
+  // emphasized at a time, while every word gets its own gentle delay.
+  const phase = (index * 0.61803398875) % 1;
+  const duration = 5.8 + ((index * 1.73) % 2.6);
+  return {
+    animationName: "exhibition-word-focus",
+    animationDuration: `${duration}s`,
+    animationDelay: `${-phase * duration}s`,
+    animationIterationCount: "infinite",
+    animationTimingFunction: "ease-in-out",
+  };
+}
+
+function ExhibitionProgress({
+  step,
+  progress,
+  onStepStart,
+}: {
+  step: number;
+  progress: number;
+  onStepStart: (step: number) => void;
+}) {
+  return (
+    <div className="fixed inset-x-0 top-0 z-10 px-7 pt-8 sm:px-12 sm:pt-10" aria-label={`${step + 1} / ${EXHIBITION_STEPS.length}`}>
+      <div className="mx-auto flex w-full max-w-5xl gap-4">
+        {EXHIBITION_STEPS.map((_, index) => (
+          <button
+            key={index}
+            type="button"
+            className="relative h-3 flex-1 cursor-pointer overflow-hidden rounded-full bg-[var(--app-neutral-300)]"
+            onClick={() => onStepStart(index)}
+            aria-label={`${index + 1}단계 처음부터 시작`}
+          >
+            <span
+              className="absolute inset-y-0 left-0 rounded-full bg-[var(--app-text-strong)] transition-[width] duration-100 ease-linear"
+              style={{ width: `${index < step ? 100 : index === step ? progress * 100 : 0}%` }}
+            />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ExhibitionMusicPrompt() {
+  return (
+    <div className="pointer-events-none h-full w-full bg-neutral-100">
+      <div className="relative flex h-full min-w-0 justify-center p-4 pb-8 md:px-4 md:pb-6">
+        <div className="absolute bottom-4 flex w-[min(48rem,calc(100%-2rem))] flex-col rounded-3xl bg-neutral-50 p-4 shadow-none md:bottom-6">
+          <textarea
+            rows={1}
+            readOnly
+            tabIndex={-1}
+            aria-label="Paste text"
+            placeholder="Paste text"
+            className="min-h-[1lh] max-h-[10lh] w-full resize-none bg-transparent px-1 text-base leading-6 outline-none placeholder:text-neutral-400"
+          />
+          <div className="mt-3 flex items-end gap-3">
+            <span className="h-10 w-28 rounded-sm border border-neutral-300 bg-transparent" aria-hidden="true" />
+            <span className="relative isolate ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
+              <span
+                aria-hidden="true"
+                className="absolute -inset-2 z-0 rounded-full bg-accent/10 animate-ping motion-reduce:animate-none"
+                style={{ animationDuration: "2.4s" }}
+              />
+              <Music4 size={18} className="relative z-10" />
+            </span>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-neutral-400">
+              <ArrowUp size={18} />
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const EXHIBITION_LYRICS = [
+  "Years, days, makes no difference to me babe",
+  "You look exactly the same to me",
+  "Ain't no time, crossing your legs inside the diner",
+  "Raising your coffee to your lips, the steam",
+  "You saw the masterpiece, she looks a lot like you",
+  "Wrapping her left arm around your right",
+  "Ready to walk you through the night",
+];
+const EXHIBITION_LANGUAGES = ["de", "en", "ja", "ko", "ru"];
+const EXHIBITION_PAGE_LINES = [
+  "Years, days, makes no difference to me babe",
+  "You look exactly the same to me",
+  "Ain't no time, crossing your legs inside the diner",
+  "Raising your coffee to your lips, the steam",
+  "You saw the masterpiece, she looks a lot like you",
+  "Wrapping her left arm around your right",
+  "Ready to walk you through the night",
+];
+type LyricsPromptPhase =
+  | "scan"
+  | "unselected"
+  | "save-ready"
+  | "save-hover"
+  | "save-press"
+  | "save-disabled"
+  | "go-hover"
+  | "go-press"
+  | "go-wait";
+
+function ExhibitionLyricsPrompt({
+  languageIndex,
+  phase,
+}: {
+  languageIndex: number | null;
+  phase: LyricsPromptPhase;
+}) {
+  const languageSelected = !["scan", "unselected"].includes(phase);
+  const showGoToPage = ["go-hover", "go-press", "go-wait"].includes(phase);
+  const saveClassName = phase === "save-hover"
+    ? "bg-neutral-900 text-neutral-100"
+    : phase === "save-press"
+      ? "bg-neutral-900 text-neutral-100 scale-80"
+      : phase === "save-disabled"
+        ? "bg-neutral-700 text-neutral-200 opacity-30"
+      : "bg-neutral-700 text-neutral-200";
+  const goClassName = phase === "go-hover"
+    ? "bg-neutral-900 text-neutral-100"
+    : phase === "go-press"
+      ? "bg-neutral-900 text-neutral-100 scale-80"
+      : "bg-neutral-700 text-neutral-200";
+
+  return (
+    <div className="pointer-events-none flex h-full w-full flex-col items-start gap-2 bg-neutral-100 px-6 pb-4 pt-12">
+      <div className="flex flex-1 min-h-0 w-full max-w-3xl flex-col gap-4 items-start opacity-30">
+        <div className="flex min-h-0 w-full flex-1 flex-col">
+          <div className="flex w-full items-start gap-4 rounded-sm bg-neutral-50 p-4">
+            <div className="flex w-full flex-col gap-1">
+              <p className="text-3xl font-semibold">Masterpiece</p>
+              <p className="truncate text-sm">
+                <span>Big Thief</span>
+                <span className="text-neutral-400"> | Masterpiece</span>
+              </p>
+            </div>
+            <div className="flex h-4 items-end gap-[3px]" aria-hidden="true">
+              {[40, 100, 65, 85].map((height, index) => (
+                <span
+                  key={height}
+                  className="animate-waveform w-[3px] rounded-full bg-neutral-900"
+                  style={{ height: `${height}%`, animationDelay: `${index * 0.12}s` }}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-sm py-4 text-lg md:text-xl">
+            <span className="absolute right-3 top-3 text-sm text-neutral-500">plain</span>
+            <div className="whitespace-pre-wrap text-neutral-700">
+              {EXHIBITION_LYRICS.join("\n")}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div className="h-[3.75rem] origin-top-left scale-150">
+        <div className="flex h-10 w-auto min-w-12 items-center gap-1 rounded-sm bg-neutral-200/80 p-1">
+          {EXHIBITION_LANGUAGES.map((language, index) => {
+            const isSelected = languageSelected && language === "en";
+            const isHighlighted = !languageSelected && index === languageIndex;
+            return (
+              <span
+                key={language}
+                className={`flex h-full items-center rounded px-2 text-sm transition-colors duration-500 ${
+                  isSelected
+                    ? "bg-neutral-900 text-neutral-50"
+                    : isHighlighted
+                      ? "bg-neutral-300 text-neutral-700"
+                      : "text-[var(--app-text)]"
+                }`}
+              >
+                {language}
+              </span>
+            );
+          })}
+        </div>
+      </div>
+      <div className="w-full">
+        <span className={`inline-flex h-[3.75rem] w-full items-center justify-center rounded-full px-4 text-[1.3125rem] font-medium transition-all duration-500 ease-in-out ${
+          showGoToPage
+            ? goClassName
+            : languageSelected
+              ? saveClassName
+              : "bg-neutral-700 text-neutral-200 opacity-30"
+        }`}>
+          {showGoToPage ? "Go to page" : phase === "save-disabled" ? "Analyzing Selected Texts..." : "Save"}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function ExhibitionPagePreview({ clickingDifference, panelOpen }: { clickingDifference: boolean; panelOpen: boolean }) {
+  const differenceData: LemmaData = {
+    key: "difference_NOUN",
+    global_key: "difference/NOUN/en",
+    found: true,
+    is_interested: false,
+    kwic: [
+      { line_id: 274650, tokens: [{ surface: "They", lemma: null, pos: "PRON" }, { surface: "have", lemma: null, pos: "VERB" }, { surface: "many", lemma: "many", pos: "ADJ" }, { surface: "differences", lemma: "difference", pos: "NOUN" }, { surface: ".", lemma: null, pos: "PUNCT" }], match_indices: [3] },
+      { line_id: 276852, tokens: [{ surface: "They", lemma: null, pos: "PRON" }, { surface: "see", lemma: "see", pos: "VERB" }, { surface: "it", lemma: null, pos: "PRON" }, { surface: "as", lemma: null, pos: "ADP" }, { surface: "making", lemma: "make", pos: "VERB" }, { surface: "a", lemma: null, pos: "DET" }, { surface: "difference", lemma: "difference", pos: "NOUN" }, { surface: "to", lemma: null, pos: "ADP" }, { surface: "people", lemma: "people", pos: "NOUN" }, { surface: "'s", lemma: null, pos: "PART" }, { surface: "lives", lemma: "life", pos: "NOUN" }, { surface: ".", lemma: null, pos: "PUNCT" }], match_indices: [6] },
+    ],
+  };
+  const blocks: TextBlock[] = EXHIBITION_PAGE_LINES.map((text, index) => ({
+    text,
+    tokens: text.split(" ").map((surface) => ({
+      surface,
+      lemma: index === 0 && surface === "difference" ? "difference" : null,
+      pos: index === 0 && surface === "difference" ? "NOUN" : "X",
+    })),
+  }));
+  const [annotations, setAnnotations] = useState<Annotation[]>([]);
+  const panelData: SidePanelState = panelOpen ? { type: "lemma", data: differenceData } : null;
+
+  return (
+    <div className="pointer-events-none flex h-full w-full overflow-hidden bg-neutral-100">
+      <div className="min-w-0 flex-1">
+        <PageContent
+          blocks={blocks}
+          lemmaInfo={{ difference_NOUN: differenceData }}
+          panelData={panelData}
+          setPanelData={() => undefined}
+          language="en"
+          annotations={annotations}
+          setAnnotations={setAnnotations}
+          pageId="exhibition-big-thief"
+          pageName="Big Thief - Masterpiece"
+          pageSource="lrclib"
+          pageMetadata={[]}
+          horizontalAlign="left"
+          textAlign="left"
+          getTokenClassName={({ token }) => token.lemma === "difference" && clickingDifference ? "scale-80" : undefined}
+        />
+      </div>
+      <aside className={`shrink-0 overflow-hidden border-l border-[var(--app-border)] bg-[var(--app-surface-raised)] transition-[width,opacity] duration-500 ease-in-out ${panelOpen ? "w-[42%] opacity-100" : "w-0 opacity-0"}`}>
+        <div className="min-w-[15rem]">
+          <Desk initialLemma={differenceData} language="en" onToggleInterest={async () => undefined} saveUserExample={false} />
+        </div>
+      </aside>
+    </div>
+  );
+}
+
 function ExhibitionPage() {
-  return <main aria-label="Exhibition" className="exhibition-font min-h-screen bg-[var(--app-page-bg)]" />;
+  const [elapsed, setElapsed] = useState(0);
+  const elapsedOriginRef = useRef<number | null>(null);
+  const cycleElapsed = elapsed % EXHIBITION_CYCLE_DURATION_MS;
+  let completedDuration = 0;
+  let step = 0;
+  while (
+    step < EXHIBITION_STEPS.length - 1 &&
+    cycleElapsed >= completedDuration + EXHIBITION_STEP_DURATIONS_MS[step]
+  ) {
+    completedDuration += EXHIBITION_STEP_DURATIONS_MS[step];
+    step += 1;
+  }
+  const progress = (cycleElapsed - completedDuration) / EXHIBITION_STEP_DURATIONS_MS[step];
+  const wordOffset = EXHIBITION_STEPS.slice(0, step).reduce(
+    (total, text) => total + text.split(" ").length,
+    0,
+  );
+
+  useEffect(() => {
+    elapsedOriginRef.current = performance.now();
+    const timer = window.setInterval(
+      () => setElapsed(performance.now() - (elapsedOriginRef.current ?? performance.now())),
+      100,
+    );
+    return () => window.clearInterval(timer);
+  }, []);
+
+  function startStep(nextStep: number) {
+    const nextOffset = EXHIBITION_STEP_DURATIONS_MS
+      .slice(0, nextStep)
+      .reduce((total, duration) => total + duration, 0);
+    elapsedOriginRef.current = performance.now() - nextOffset;
+    setElapsed(nextOffset);
+  }
+
+  const displayWords = step === 0
+    ? ["스포티파이", "앱을", ...EXHIBITION_STEPS[step].split(" ").slice(1)]
+    : EXHIBITION_STEPS[step].split(" ");
+  const hasVisual = step === 1 || step === 2 || step === 3 || step === 4;
+  const lyricsPhase: LyricsPromptPhase = step === 2
+    ? progress < 0.22727
+      ? "scan"
+      : progress < 0.31818
+        ? "unselected"
+        : progress < 0.54545
+          ? "save-ready"
+          : progress < 0.65909
+            ? "save-press"
+            : progress < 0.77273
+              ? "save-hover"
+              : progress < 1
+                ? "save-disabled"
+                : "go-wait"
+    : step === 3
+      ? progress < 1 / 3
+          ? "go-wait"
+          : progress < 1 / 2
+            ? "go-hover"
+            : progress < 2 / 3
+              ? "go-press"
+              : "go-wait"
+      : "scan";
+  const languageIndex = step === 2 && lyricsPhase === "scan"
+    ? Math.min(EXHIBITION_LANGUAGES.length - 1, Math.floor(progress / 0.045454))
+    : null;
+  const clickingDifference = step === 4 && progress >= 0.3 && progress < 0.38;
+  const differencePanelOpen = step === 4 && progress >= 0.38;
+
+  return (
+    <main aria-label="Lema Exhibition guide" className="exhibition-font fixed inset-0 overflow-hidden bg-[var(--app-page-bg)] text-[var(--app-text)]">
+      <style>{`@keyframes exhibition-word-focus { 0%, 35%, 85%, 100% { color: var(--app-neutral-400); } 45%, 75% { color: var(--app-text-strong); } } @media (prefers-reduced-motion: reduce) { .exhibition-word { animation: none !important; color: var(--app-text) !important; } }`}</style>
+      <ExhibitionProgress step={step} progress={progress} onStepStart={startStep} />
+      <section className={`flex h-full flex-col items-center justify-center px-8 pt-18 pb-18 sm:px-14 ${hasVisual ? "gap-6" : ""}`} aria-live="polite">
+        {hasVisual ? (
+          <div className="relative aspect-[4/3] h-[50vh] shrink-0 overflow-hidden rounded-3xl bg-neutral-100">
+            {step === 1 ? (
+              <div className="absolute inset-0 origin-bottom-right scale-150">
+                <ExhibitionMusicPrompt />
+              </div>
+            ) : step === 4 ? (
+              <ExhibitionPagePreview clickingDifference={clickingDifference} panelOpen={differencePanelOpen} />
+            ) : (
+              <ExhibitionLyricsPrompt languageIndex={languageIndex} phase={lyricsPhase} />
+            )}
+          </div>
+        ) : null}
+        <p className="max-w-5xl text-center text-5xl font-semibold leading-[1.75em] tracking-[-0.02em] sm:text-6xl">
+          {displayWords.map((word, index) => {
+            const hasSpotifyIcon = step === 0 && index === 0;
+            const hasLemaIcon = step === 1 && word === "Lema";
+            const hasInlineIcon = hasSpotifyIcon || hasLemaIcon;
+
+            return (
+            <span key={`${step}-${word}-${index}`} className={hasInlineIcon ? "inline-flex items-center" : undefined}>
+              <span className="exhibition-word inline-block" style={exhibitionWordStyle(wordOffset + index)}>
+                {word}
+              </span>{hasSpotifyIcon ? (
+                <img
+                  src="/spotify-primary-logo-green.png"
+                  alt="Spotify"
+                  className="ml-[0.14em] mr-[0.3em] h-[1.28em] w-[1.28em]"
+                />
+              ) : null}{hasLemaIcon ? (
+                <img
+                  src={lemaAppIcon}
+                  alt="Lema"
+                  className="ml-[0.14em] mr-[0.3em] h-[1.5em] w-[1.5em] rounded-[25%] shadow-lg"
+                />
+              ) : null}{index < displayWords.length - 1 && !hasInlineIcon ? " " : null}
+            </span>
+            );
+          })}
+        </p>
+      </section>
+    </main>
+  );
 }
 
 function LandingRoutes() {
