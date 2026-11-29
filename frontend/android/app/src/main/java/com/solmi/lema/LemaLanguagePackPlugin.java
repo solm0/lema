@@ -14,8 +14,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -32,12 +30,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 @CapacitorPlugin(name = "LemaLanguagePack")
 public class LemaLanguagePackPlugin extends Plugin {
-    private static final String GRADSHOW_PACK_VERSION = "1.1.2";
     private static final int MAX_ANALYZE_BLOCKS = 100;
     private static final int MAX_ANALYZE_CHARS = 50_000;
     private static final int MAX_LOOKUP_ITEMS = 100;
@@ -153,11 +148,7 @@ public class LemaLanguagePackPlugin extends Plugin {
         JSArray lookupLanguages = new JSArray();
 
         for (String language : packStore().supportedLanguageCodes()) {
-            File installed = packStore().latestReadyDirectory(language);
-            boolean gradshowReady = BuildConfig.GRADSHOW_MODE
-                && bundledModelsAvailable(language)
-                && hasPackSource(language);
-            if (installed != null || gradshowReady) {
+            if (packStore().latestReadyDirectory(language) != null) {
                 analysisLanguages.put(language);
                 lookupLanguages.put(language);
             }
@@ -401,10 +392,7 @@ public class LemaLanguagePackPlugin extends Plugin {
         if (existing != null) existing.close();
         File packDatabase = new File(packDirectory, "lemma_pack.db");
         if (!packDatabase.exists() || packDatabase.length() == 0) {
-            if (!BuildConfig.GRADSHOW_MODE) {
-                throw new IllegalStateException(language + " language pack is not installed");
-            }
-            extractPack(language, packDirectory, packDatabase);
+            throw new IllegalStateException(language + " language pack is not installed");
         }
         SQLiteDatabase database = SQLiteDatabase.openDatabase(
             packDatabase.getAbsolutePath(),
@@ -414,58 +402,6 @@ public class LemaLanguagePackPlugin extends Plugin {
         databases.put(language, database);
         openPackDirectories.put(language, packDirectory);
         return database;
-    }
-
-    private void extractPack(
-        String language,
-        File packDirectory,
-        File packDatabase
-    ) throws Exception {
-        if (!packDirectory.exists() && !packDirectory.mkdirs()) {
-            throw new IllegalStateException("Could not create language pack directory");
-        }
-
-        File temporary = new File(packDirectory, "lemma_pack.db.extracting");
-        if (temporary.exists() && !temporary.delete()) {
-            throw new IllegalStateException("Could not clear incomplete language pack");
-        }
-
-        boolean found = false;
-        try (
-            InputStream asset = getContext().getAssets().open(packAsset(language));
-            ZipInputStream zip = new ZipInputStream(asset)
-        ) {
-            ZipEntry entry;
-            while ((entry = zip.getNextEntry()) != null) {
-                if (!entry.isDirectory() && "lemma_pack.db".equals(new File(entry.getName()).getName())) {
-                    try (FileOutputStream output = new FileOutputStream(temporary)) {
-                        byte[] buffer = new byte[64 * 1024];
-                        int read;
-                        while ((read = zip.read(buffer)) != -1) output.write(buffer, 0, read);
-                        output.getFD().sync();
-                    }
-                    found = true;
-                    break;
-                }
-                zip.closeEntry();
-            }
-        } catch (Exception error) {
-            temporary.delete();
-            throw error;
-        }
-
-        if (!found || temporary.length() == 0) {
-            temporary.delete();
-            throw new IllegalStateException("Bundled " + language + " language pack is invalid");
-        }
-        if (packDatabase.exists() && !packDatabase.delete()) {
-            temporary.delete();
-            throw new IllegalStateException("Could not replace bundled language pack");
-        }
-        if (!temporary.renameTo(packDatabase)) {
-            temporary.delete();
-            throw new IllegalStateException("Could not finish language pack extraction");
-        }
     }
 
     private synchronized EnglishNlpAnalyzer openEnglishAnalyzer() throws Exception {
@@ -478,14 +414,7 @@ public class LemaLanguagePackPlugin extends Plugin {
             }
             return englishAnalyzer;
         }
-        if (!BuildConfig.GRADSHOW_MODE) {
-            throw new IllegalStateException("English language pack is not installed");
-        }
-        if (englishAnalyzer == null || openEnglishAnalyzerDirectory != null) {
-            englishAnalyzer = new EnglishNlpAnalyzer(getClass().getClassLoader());
-            openEnglishAnalyzerDirectory = null;
-        }
-        return englishAnalyzer;
+        throw new IllegalStateException("English language pack is not installed");
     }
 
     private synchronized GermanNlpAnalyzer openGermanAnalyzer() throws Exception {
@@ -501,17 +430,7 @@ public class LemaLanguagePackPlugin extends Plugin {
             }
             return germanAnalyzer;
         }
-        if (!BuildConfig.GRADSHOW_MODE) {
-            throw new IllegalStateException("German language pack is not installed");
-        }
-        if (germanAnalyzer == null || openGermanAnalyzerDirectory != null) {
-            germanAnalyzer = new GermanNlpAnalyzer(
-                getClass().getClassLoader(),
-                new SqliteLemmaKeyLookup(openDatabase("de"))
-            );
-            openGermanAnalyzerDirectory = null;
-        }
-        return germanAnalyzer;
+        throw new IllegalStateException("German language pack is not installed");
     }
 
     private synchronized RussianNlpAnalyzer openRussianAnalyzer() throws Exception {
@@ -527,17 +446,7 @@ public class LemaLanguagePackPlugin extends Plugin {
             }
             return russianAnalyzer;
         }
-        if (!BuildConfig.GRADSHOW_MODE) {
-            throw new IllegalStateException("Russian language pack is not installed");
-        }
-        if (russianAnalyzer == null || openRussianAnalyzerDirectory != null) {
-            russianAnalyzer = new RussianNlpAnalyzer(
-                getClass().getClassLoader(),
-                new SqliteLemmaKeyLookup(openDatabase("ru"))
-            );
-            openRussianAnalyzerDirectory = null;
-        }
-        return russianAnalyzer;
+        throw new IllegalStateException("Russian language pack is not installed");
     }
 
     private synchronized KoreanNlpAnalyzer openKoreanAnalyzer() throws Exception {
@@ -601,50 +510,12 @@ public class LemaLanguagePackPlugin extends Plugin {
         openKoreanAnalyzerDirectory = null;
     }
 
-    private File getGradshowPackDirectory(String language) {
-        return new File(
-            getContext().getFilesDir(),
-            "gradshow-language-packs/" + language + "-v" + GRADSHOW_PACK_VERSION
-        );
-    }
-
     private File getReadablePackDirectory(String language) {
         File installed = packStore().latestReadyDirectory(language);
-        if (installed != null) return installed;
-        return getGradshowPackDirectory(language);
-    }
-
-    private boolean hasUsableDatabase(File directory) {
-        File installedDatabase = new File(directory, "lemma_pack.db");
-        return installedDatabase.isFile() && installedDatabase.length() > 0;
-    }
-
-    private boolean hasPackSource(String language) {
-        if (packStore().latestReadyDirectory(language) != null) return true;
-        if (hasUsableDatabase(getGradshowPackDirectory(language))) return true;
-
-        try (InputStream ignored = getContext().getAssets().open(packAsset(language))) {
-            return true;
-        } catch (Exception ignored) {
-            return false;
+        if (installed == null) {
+            throw new IllegalStateException(language + " language pack is not installed");
         }
-    }
-
-    private boolean bundledModelsAvailable(String language) {
-        if ("de".equals(language)) {
-            return GermanNlpAnalyzer.modelsAvailable(getClass().getClassLoader());
-        }
-        if ("en".equals(language)) {
-            return EnglishNlpAnalyzer.modelsAvailable(getClass().getClassLoader());
-        }
-        if ("ru".equals(language)) {
-            return RussianNlpAnalyzer.modelsAvailable(getClass().getClassLoader());
-        }
-        return false;
-    }
-
-    private String packAsset(String language) {
-        return "packs/" + language + "-v" + GRADSHOW_PACK_VERSION + "-lemma.zip";
+        return installed;
     }
 
     private synchronized void closeOpenPack() {

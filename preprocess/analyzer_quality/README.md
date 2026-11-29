@@ -66,60 +66,6 @@ python3 preprocess/analyzer_quality/compare.py \
 구성된 token과 순수 숫자 token을 표면·annotation·DB 적중률 계산에서 모두 제외한다.
 `exclude_x_pos_tokens`는 품사가 `X`인 token도 같은 방식으로 제외한다.
 
-## Android 실기기에서 기준선 만들기
-
-USB 디버깅으로 연결된 기기에서 영어 분석기를 1,000문장 실행하고 비교 결과를
-`baselines/en-android-opennlp.json`에 저장한다.
-
-```bash
-python3 preprocess/analyzer_quality/run_android.py --language en --sample-size 1000
-```
-
-독일어는 같은 실행기에 `--language de`를 지정한다. OpenNLP의 UD German GSD
-분석 결과는 기존 spaCy 기반 언어팩의 `lemma_POS`가 없을 때만 DB에 존재하는
-품사·표기 대체 후보를 적용한다.
-
-```bash
-python3 preprocess/analyzer_quality/run_android.py --language de --sample-size 1000
-```
-
-러시아어도 OpenNLP UD Russian GSD 모델을 사용하되, spaCy와 pymorphy3로 생성한
-언어팩의 lemma와 비교한다. 어댑터는 `ё/е`, 고유명사 surface, NOUN/PROPN 대체 후보가
-SQLite 언어팩에 실제로 존재할 때만 적용한다.
-
-```bash
-python3 preprocess/analyzer_quality/run_android.py --language ru --sample-size 1000
-```
-
-한국어는 공식 Kiwi 모델 아카이브를 테스트 APK에만 임시로 포함해 Android Kiwi와
-`kiwipiepy`로 생성한 언어팩의 형태소 배열을 비교한다. 표준 APK에는 모델이 포함되지 않는다.
-
-```bash
-python3 preprocess/analyzer_quality/run_android.py \
-  --language ko \
-  --sample-size 1000 \
-  --kiwi-model-archive /path/to/kiwi_model_v0.24.0_base.tgz
-```
-
-이 실행기는 Gradshow Debug 앱을 별도 패키지로 설치하므로 일반 Debug 앱의 로컬 페이지에는
-영향을 주지 않는다. 새 언어를 추가할 때는 Android 계측 테스트에 해당 분석기 어댑터를 넣고,
-`run_android.py`의 언어 설정과 `configs/{lang}.json`만 추가한다. 비교 및 판정 코드는 바꾸지 않는다.
-
-기존 DB에는 원문의 공백 정보가 없으므로 이 검사는 기준 토큰의 `surface`를 한 칸씩 띄워 입력을
-재구성한다. 따라서 언어팩과의 lemma/품사/검색 호환성을 재현하는 검사이며, 실제 가사 문장에 대한
-체감 품질 검사는 별도로 유지한다.
-
-## Android 실기기 성능 측정
-
-모델을 처음 메모리에 올리는 시간, 로드 후 유지되는 Java 힙, 12단어 문장 100회 분석 평균을
-각각 측정한다. 한국어는 Kiwi 네이티브 할당을 확인하도록 native PSS와 total PSS도 기록한다.
-기본적으로 테스트 프로세스를 세 번 새로 시작하고 중앙값과 최솟값·최댓값을
-`baselines/en-android-opennlp-performance.json`에 저장한다.
-
-```bash
-python3 preprocess/analyzer_quality/run_android_performance.py --language en
-```
-
 ## macOS OpenNLP sidecar 비교
 
 데스크톱 sidecar는 Android와 같은 공통 Java 분석 모듈을 사용한다. 아래 명령은 기존
@@ -147,36 +93,3 @@ python3 preprocess/analyzer_quality/run_desktop_opennlp.py --language ko --json-
 
 한국어는 Android와 동일한 Kiwi Java 규칙의 언어팩 DB 호환성, sidecar cold/warm 속도,
 그리고 모델이 sidecar JAR에 포함되지 않았는지를 확인한다.
-
-독일어 모델은 `--language de`, 러시아어 모델은 `--language ru`로 같은
-로드·힙·지연 지표를 측정한다.
-
-```bash
-python3 preprocess/analyzer_quality/run_android_performance.py \
-  --language ko \
-  --kiwi-model-archive /path/to/kiwi_model_v0.24.0_base.tgz \
-  --max-load-ms 5000 \
-  --max-native-pss-mb 250 \
-  --max-total-pss-mb 300 \
-  --max-analysis-average-ms 25
-```
-
-APK가 이미 최신이면 빌드와 설치를 생략할 수 있다.
-
-```bash
-python3 preprocess/analyzer_quality/run_android_performance.py \
-  --language en \
-  --skip-build \
-  --runs 3 \
-  --iterations 100
-```
-
-회귀 검사로 사용할 때는 허용 상한을 지정한다. 중앙값이 하나라도 상한을 넘으면 종료 코드 1을
-반환한다.
-
-```bash
-python3 preprocess/analyzer_quality/run_android_performance.py \
-  --max-load-ms 3000 \
-  --max-heap-mb 30 \
-  --max-analysis-average-ms 25
-```

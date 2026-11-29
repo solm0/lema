@@ -9,7 +9,6 @@
     "dev:landing": "vite --config vite.landing.config.ts --open /landing/index.html",
     "sync:pack-catalog": "python3 scripts/generate-pack-catalog.py",
     "build": "npm run sync:pack-catalog && tsc -b && vite build",
-    "build:gradshow": "npm run sync:pack-catalog && tsc -b && VITE_APP_VARIANT=gradshow vite build --mode gradshow",
     "capacitor:sync:before": "npm run build",
     "build:extension": "tsc -p tsconfig.extension.json --noEmit && vite build -c vite.extension.config.ts",
     "build:landing": "npm run sync:pack-catalog && tsc -b && vite build -c vite.landing.config.ts && mv ../central/static/landing/landing/index.html ../central/static/landing/index.html && mkdir -p ../central/static/landing/exhibition ../central/static/landing/chrome-extension-privacy ../central/static/landing/android-app-privacy ../central/static/landing/android-app-account-deletion && mv ../central/static/landing/landing/exhibition/index.html ../central/static/landing/exhibition/index.html && mv ../central/static/landing/landing/chrome-extension-privacy/index.html ../central/static/landing/chrome-extension-privacy/index.html && mv ../central/static/landing/landing/android-app-privacy/index.html ../central/static/landing/android-app-privacy/index.html && mv ../central/static/landing/landing/android-app-account-deletion/index.html ../central/static/landing/android-app-account-deletion/index.html",
@@ -21,9 +20,7 @@
     "cap:open:ios": "npx cap open ios",
     "cap:open:android": "npx cap open android",
     "cap:run:ios": "npx cap run ios",
-    "cap:run:android": "npx cap run android",
-    "android:gradshow:debug": "npm run build:gradshow && cd android && ./gradlew :app:assembleGradshowDebug",
-    "android:gradshow:release": "npm run build:gradshow && cd android && ./gradlew :app:assembleGradshowRelease"
+    "cap:run:android": "npx cap run android"
   },
   "dependencies": {
     "@capacitor/app": "^7.1.2",

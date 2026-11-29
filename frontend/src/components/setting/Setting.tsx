@@ -39,7 +39,6 @@ import { isNetworkError } from "../../network";
 import { ANDROID_PRIVACY_POLICY_URL } from "../../config";
 import { clearLocalLibrary, exportLocalLibrary, importLocalLibrary } from "../../localLibrary";
 import ThemeLogo from "../ThemeLogo";
-import { GRADSHOW_MODE, GRADSHOW_USER } from "../../gradshow/mode";
 import type { RecapState } from "../pageTypes";
 
 const APP_VERSION = __APP_VERSION__;
@@ -54,7 +53,6 @@ function AppVersionSection() {
     useState<LatestVersionInfo | null>(null);
 
   useEffect(() => {
-    if (GRADSHOW_MODE) return;
     let cancelled = false;
 
     const loadLatestVersion = async () => {
@@ -246,7 +244,7 @@ export function UserProfile() {
   const { t } = useI18n();
   const mobileApp = isCapacitorApp();
   const [editing, setEditing] = useState(false);
-  const [user, setUser] = useState<User | null>(GRADSHOW_MODE ? GRADSHOW_USER : null);
+  const [user, setUser] = useState<User | null>(null);
   const [value, setValue] = useState("");
   const [openLogoutModal, setOpenLogoutModal] = useState(false);
   const [openDeleteModal, setOpenDeleteModal] = useState(false);
@@ -256,17 +254,11 @@ export function UserProfile() {
   const [deleting, setDeleting] = useState(false);
   const [resettingVocabulary, setResettingVocabulary] = useState(false);
   const [offline, setOffline] = useState(
-    mobileApp && !GRADSHOW_MODE && typeof navigator !== "undefined" ? !navigator.onLine : false,
+    mobileApp && typeof navigator !== "undefined" ? !navigator.onLine : false,
   );
   const navigate = useNavigate();
 
   const loadProfile = useCallback(async () => {
-    if (GRADSHOW_MODE) {
-      setUser(GRADSHOW_USER);
-      setValue(GRADSHOW_USER.name);
-      setOffline(false);
-      return;
-    }
     if (mobileApp && typeof navigator !== "undefined" && !navigator.onLine) {
       setOffline(true);
       return;
@@ -289,7 +281,7 @@ export function UserProfile() {
   useEffect(() => {
     const initialLoadTimer = window.setTimeout(() => void loadProfile(), 0);
 
-    if (!mobileApp || GRADSHOW_MODE) {
+    if (!mobileApp) {
       return () => window.clearTimeout(initialLoadTimer);
     }
 
@@ -355,7 +347,7 @@ export function UserProfile() {
 
   return (
     <>
-      {mobileApp && offline && !GRADSHOW_MODE ? (
+      {mobileApp && offline ? (
         <OfflineState
           onRetry={() => void loadProfile()}
         />
@@ -547,7 +539,6 @@ export default function Setting() {
   }, [mobileApp]);
 
   useEffect(() => {
-    if (GRADSHOW_MODE) return;
     void getInstalled()
       .then((packs: Array<{ lang: string; lemma_installed?: boolean; installed?: boolean }>) => {
         const languages = [...new Set(
@@ -565,7 +556,6 @@ export default function Setting() {
   }, []);
 
   const loadDebugRecap = useCallback(() => {
-    if (GRADSHOW_MODE) return;
     void getLocalLemmaRecap(settings.recap_languages).then(setDebugRecap).catch(() => setDebugRecap(null));
   }, [settings.recap_languages]);
 
@@ -746,7 +736,7 @@ export default function Setting() {
                     <TextButton
                       text={rerollingRecap ? t("Rerolling...") : t("Save and reroll")}
                       onClick={() => void saveAndRerollRecap()}
-                      disabled={rerollingRecap || GRADSHOW_MODE}
+                      disabled={rerollingRecap}
                       black
                     />
                   ) : null}
@@ -757,7 +747,7 @@ export default function Setting() {
           </div>
         </section>
 
-        {mobileApp && !GRADSHOW_MODE && (
+        {mobileApp && (
           <section className="w-full flex flex-col gap-7 items-start">
             <h3 className="sticky top-0 bg-neutral-50 z-10">{t("Notifications")}</h3>
             <div className="flex flex-col gap-4">
@@ -817,23 +807,17 @@ export default function Setting() {
           <p className="text-sm">
             {t("To reduce storage, keep a single language version.")}
           </p>
-          <fieldset
-            disabled={GRADSHOW_MODE}
-            className={GRADSHOW_MODE ? "min-w-0 border-0 p-0 opacity-45 pointer-events-none" : "min-w-0 border-0 p-0"}
-          >
+          <fieldset className="min-w-0 border-0 p-0">
             <PackTable />
           </fieldset>
         </section>
 
-        <LocalLibrarySection disabled={GRADSHOW_MODE} />
+        <LocalLibrarySection />
 
 
         <section className="w-full flex flex-col gap-6 items-start">
           <h3 className="sticky top-0 bg-neutral-50 z-10 w-full">{t("Profile")}</h3>
-          <fieldset
-            disabled={GRADSHOW_MODE}
-            className={GRADSHOW_MODE ? "min-w-0 border-0 p-0 opacity-45 pointer-events-none" : "min-w-0 border-0 p-0"}
-          >
+          <fieldset className="min-w-0 border-0 p-0">
             <UserProfile />
           </fieldset>
         </section>
@@ -869,8 +853,8 @@ export default function Setting() {
               <span>Current recap words</span>
               <span>Test: {debugRecap?.test_items.map((item) => item.lemma_key).join(", ") || "—"}</span>
               <span>Showcase: {debugRecap?.showcase_items.map((item) => item.lemma_key).join(", ") || "—"}</span>
-              <TextButton text={rerollingRecap ? "Rerolling..." : "Reroll showcase"} onClick={() => void rerollRecap()} disabled={rerollingRecap || GRADSHOW_MODE} />
-              <TextButton text={resettingRecap ? t("Resetting...") : t("Reset today's Revival")} onClick={() => void resetTodayRecap()} disabled={resettingRecap || GRADSHOW_MODE} />
+              <TextButton text={rerollingRecap ? "Rerolling..." : "Reroll showcase"} onClick={() => void rerollRecap()} disabled={rerollingRecap} />
+              <TextButton text={resettingRecap ? t("Resetting...") : t("Reset today's Revival")} onClick={() => void resetTodayRecap()} disabled={resettingRecap} />
             </div>
           </div>
         </section>

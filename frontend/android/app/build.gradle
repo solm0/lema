@@ -42,10 +42,9 @@ def patchedSudachi = tasks.register("patchedSudachi", Jar) {
 android {
     namespace "com.solmi.lema"
     compileSdk rootProject.ext.compileSdkVersion
-    flavorDimensions "distribution"
     sourceSets {
         main.assets.setSrcDirs([])
-        standard.assets.srcDir("src/main/assets")
+        main.assets.srcDir("src/main/assets")
     }
     buildFeatures {
         buildConfig true
@@ -83,18 +82,6 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
-    productFlavors {
-        standard {
-            dimension "distribution"
-            buildConfigField "boolean", "GRADSHOW_MODE", "false"
-        }
-        gradshow {
-            dimension "distribution"
-            applicationIdSuffix ".gradshow"
-            versionNameSuffix "-gradshow"
-            buildConfigField "boolean", "GRADSHOW_MODE", "true"
-        }
-    }
     buildTypes {
         debug {
             applicationIdSuffix ".debug"
@@ -107,62 +94,6 @@ android {
             }
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
-    }
-}
-
-def gradshowAssetsDir = file("$buildDir/generated/gradshowAssets")
-def kiwiModelArchivePath = providers.gradleProperty("kiwiModelArchive")
-    .orElse(providers.environmentVariable("KIWI_MODEL_ARCHIVE"))
-    .orNull
-def sudachiDictionaryArchivePath = providers.gradleProperty("sudachiDictionaryArchive")
-    .orElse(providers.environmentVariable("SUDACHI_DICTIONARY_ARCHIVE"))
-    .orNull
-
-tasks.register("prepareGradshowAssets", Sync) {
-    from(file("src/main/assets")) {
-        include "capacitor.plugins.json"
-    }
-    from(file("src/gradshow")) {
-        include "capacitor.config.json"
-    }
-    from(rootProject.file("../dist-gradshow")) {
-        into "public"
-    }
-    from(rootProject.file("../../releases/en/en-v1.1.2/en-v1.1.2-lemma.zip")) {
-        into "packs"
-    }
-    from(rootProject.file("../../releases/de/de-v1.1.2/de-v1.1.2-lemma.zip")) {
-        into "packs"
-    }
-    from(rootProject.file("../../releases/ru/ru-v1.1.2/ru-v1.1.2-lemma.zip")) {
-        into "packs"
-    }
-    from(rootProject.file("../../releases/ko/ko-v1.1.2/ko-v1.1.2-lemma.zip")) {
-        into "packs"
-    }
-    from(rootProject.file("../../releases/ja/ja-v1.1.2/ja-v1.1.2-lemma.zip")) {
-        into "packs"
-    }
-    if (kiwiModelArchivePath) {
-        from(file(kiwiModelArchivePath)) {
-            into "models"
-            rename { "kiwi_model_v0.24.0_base.tgz" }
-        }
-    }
-    if (sudachiDictionaryArchivePath) {
-        from(file(sudachiDictionaryArchivePath)) {
-            into "models"
-            rename { "sudachi-dictionary-core.zip" }
-        }
-    }
-    into gradshowAssetsDir
-}
-
-android.sourceSets.gradshow.assets.srcDir(gradshowAssetsDir)
-
-tasks.configureEach { task ->
-    if (task.name != "prepareGradshowAssets" && task.name.contains("Gradshow")) {
-        task.dependsOn("prepareGradshowAssets")
     }
 }
 
@@ -205,20 +136,6 @@ dependencies {
     compileOnly "org.apache.opennlp:opennlp-tools:2.5.3"
     implementation files(patchedOpenNlpTools.flatMap { it.archiveFile })
 
-    // Debug and exhibition builds keep model resources for analyzer benchmarks.
-    // Standard builds install these resources into filesDir/language-packs.
-    gradshowImplementation "org.apache.opennlp:opennlp-models-sentdetect-en:1.3.0"
-    gradshowImplementation "org.apache.opennlp:opennlp-models-tokenizer-en:1.3.0"
-    gradshowImplementation "org.apache.opennlp:opennlp-models-pos-en:1.3.0"
-    gradshowImplementation "org.apache.opennlp:opennlp-models-lemmatizer-en:1.3.0"
-    gradshowImplementation "org.apache.opennlp:opennlp-models-sentdetect-de:1.3.0"
-    gradshowImplementation "org.apache.opennlp:opennlp-models-tokenizer-de:1.3.0"
-    gradshowImplementation "org.apache.opennlp:opennlp-models-pos-de:1.3.0"
-    gradshowImplementation "org.apache.opennlp:opennlp-models-lemmatizer-de:1.3.0"
-    gradshowImplementation "org.apache.opennlp:opennlp-models-sentdetect-ru:1.3.0"
-    gradshowImplementation "org.apache.opennlp:opennlp-models-tokenizer-ru:1.3.0"
-    gradshowImplementation "org.apache.opennlp:opennlp-models-pos-ru:1.3.0"
-    gradshowImplementation "org.apache.opennlp:opennlp-models-lemmatizer-ru:1.3.0"
     debugImplementation "org.apache.opennlp:opennlp-models-sentdetect-en:1.3.0"
     debugImplementation "org.apache.opennlp:opennlp-models-tokenizer-en:1.3.0"
     debugImplementation "org.apache.opennlp:opennlp-models-pos-en:1.3.0"

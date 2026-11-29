@@ -14,9 +14,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
-        if (!BuildConfig.GRADSHOW_MODE) {
-            registerPlugin(NowPlayingPlugin.class);
-        }
+        registerPlugin(NowPlayingPlugin.class);
         registerPlugin(LemaLanguagePackPlugin.class);
         registerPlugin(LemaSecureStoragePlugin.class);
         registerPlugin(LemaLibraryPlugin.class);

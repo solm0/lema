@@ -11,7 +11,7 @@ const electronPackageJson = JSON.parse(
   readFileSync(path.resolve(__dirname, '../electron/package.json'), 'utf-8'),
 ) as { version?: string }
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ command }) => {
   const defaultAppVersion = command === 'serve'
     ? electronPackageJson.version
     : frontendPackageJson.version
@@ -36,7 +36,7 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     build: {
-      outDir: mode === 'gradshow' ? "../frontend/dist-gradshow" : "../frontend/dist",
+      outDir: "../frontend/dist",
       emptyOutDir: true,
     },
   }

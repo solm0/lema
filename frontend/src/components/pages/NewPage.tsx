@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useNowPlaying } from "../lyric/useNowPlaying";
 import { useI18n } from "../../i18n";
 import LanguageSelect from "../util/LanguageSelect";
-import { GRADSHOW_MODE } from "../../gradshow/mode";
 import { getUserLemmaExamples, lemmaLookup, lemmaLookupOne, setInterest } from "../../api";
 import { getLocalLemmaRecap } from "../../localRecap";
 import PageContent from "../pageview/PageContent";
@@ -41,7 +40,7 @@ export function NewPage() {
   const navigate = useNavigate();
   const { setBreadcrumbOpen, setPanelOpen } = useLayout();
   const { settings } = useSettings();
-  const { hasTrack } = useNowPlaying({ enabled: !GRADSHOW_MODE });
+  const { hasTrack } = useNowPlaying();
   const { t } = useI18n();
   const [pasteText, setPasteText] = useState("");
   const [language, setLanguage] = useState<string | null>(null);
@@ -60,7 +59,6 @@ export function NewPage() {
   }, [panel?.type, setBreadcrumbOpen, setPanelOpen]);
 
   useEffect(() => {
-    if (GRADSHOW_MODE) return;
     let cancelled = false;
     const cacheKey = todayExampleCacheKey(settings.recap_languages);
     try {
@@ -182,8 +180,7 @@ export function NewPage() {
   return (
     <div className="flex h-full w-full min-w-0 bg-neutral-100">
       <div className="relative flex min-w-0 flex-1 justify-center p-4 pb-8 md:px-4 md:pb-6">
-        {!GRADSHOW_MODE && (
-          <section className="overflow-y-auto mt-21 flex flex-col gap-3 max-w-200 flex w-[min(48rem,100%)]">
+        <section className="overflow-y-auto mt-21 flex flex-col gap-3 max-w-200 flex w-[min(48rem,100%)]">
 
             <div className={`relative isolate overflow-hidden min-h-32 bg-neutral-200 rounded-3xl px-4 py-5 ${todayExampleLoading ? "today-example-loading" : ""}`} aria-busy={todayExampleLoading}>
               <p className="text-sm font-medium text-neutral-400 pb-3 pl-1">{t("Today's example")}</p>
@@ -207,7 +204,6 @@ export function NewPage() {
             </div>
             <Revival />
           </section>
-        )}
         <div className="absolute bottom-4 md:bottom-6 flex w-[min(48rem,100%-2rem)] flex-col rounded-3xl bg-neutral-50 p-4 shadow-none transition-shadow focus-within:shadow-lg">
           <textarea
             ref={textareaRef}
@@ -217,19 +213,16 @@ export function NewPage() {
             placeholder={t("Paste text")}
             className="min-h-[1lh] max-h-[10lh] w-full resize-none bg-transparent px-1 text-base leading-6 outline-none placeholder:text-neutral-400"
             spellCheck={false}
-            disabled={GRADSHOW_MODE}
           />
 
           <div className="mt-3 flex items-end gap-3">
             <LanguageSelect
               language={language}
               setLanguage={(nextLanguage) => setLanguage(nextLanguage?.lang ?? null)}
-              disabled={GRADSHOW_MODE}
             />
             <button
               type="button"
               onClick={() => navigate("/lyric")}
-              disabled={GRADSHOW_MODE}
               className={`relative isolate ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
                 hasTrack
                   ? "bg-accent/15 text-accent"
@@ -249,7 +242,7 @@ export function NewPage() {
             <button
               type="button"
               onClick={handleAnalyze}
-              disabled={GRADSHOW_MODE || !canAnalyze}
+              disabled={!canAnalyze}
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors ${
                 canAnalyze
                   ? "bg-neutral-900 text-neutral-50 hover:bg-neutral-700"

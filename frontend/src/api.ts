@@ -43,7 +43,6 @@ import {
   setLocalPageMetadata,
   updateLocalAnnotation,
 } from "./localLibrary";
-import { GRADSHOW_MODE, GRADSHOW_USER } from "./gradshow/mode";
 import {
   analyzeWithNativePack,
   canAnalyzeWithNativePack,
@@ -325,7 +324,6 @@ export async function verifyToken({
 }: {
   throwOnNetworkError?: boolean;
 } = {}) {
-  if (GRADSHOW_MODE) return GRADSHOW_USER;
   const token = getStoredToken();
 
   if (!token) {
@@ -699,10 +697,6 @@ export async function lemmaLookupOne(
 }
 
 export async function setInterest(key: string, next: boolean) {
-  if (GRADSHOW_MODE) {
-    await queueOfflineInterestToggle(key, next);
-    return { ok: true, offline: true };
-  }
   const headers = authHeaders();
 
   if (!headers) {
@@ -750,7 +744,6 @@ async function invalidateLocalLemmaProfileCache() {
 export async function getLemmaProfile(): Promise<
   Record<string, UserLemmaState>
 > {
-  if (GRADSHOW_MODE) return getOfflineLemmaProfile();
   const headers = authHeaders();
   if (!headers) throw new Error("not authenticated");
 
@@ -887,10 +880,6 @@ export async function updateLemmaState(
   key: string,
   update: { exposure_count?: number; is_known?: boolean; memo?: string }
 ): Promise<UserLemmaState> {
-  if (GRADSHOW_MODE) {
-    await queueOfflineLemmaStateUpdate(key, update);
-    return (await getOfflineLemmaProfile())[key];
-  }
   const headers = authHeaders();
   if (!headers) throw new Error("not authenticated");
 
@@ -904,7 +893,6 @@ export async function updateLemmaState(
 export async function getUserLemmaExamples(
   key: string
 ): Promise<UserLemmaExample[]> {
-  if (GRADSHOW_MODE) return [];
   const headers = authHeaders();
   if (!headers) return [];
   const response = await centralFetch(
@@ -926,7 +914,6 @@ export async function saveUserLemmaExample(input: {
   tokens: Token[];
   match_indices: number[];
 }): Promise<void> {
-  if (GRADSHOW_MODE) return;
   const headers = authHeaders();
   if (!headers) return;
   const response = await centralFetch(`${CENTRAL_API}/lemma/examples`, {
@@ -938,7 +925,6 @@ export async function saveUserLemmaExample(input: {
 }
 
 export async function getInterests(): Promise<string[]> {
-  if (GRADSHOW_MODE) return getOfflineInterestedKeys();
   const headers = authHeaders();
   if (!headers) throw new Error("no token");
 
@@ -1007,21 +993,6 @@ export async function createAnnotation(annotation: Annotation) {
 
 // packs 목록
 export async function getPacks(): Promise<PackCatalogEntry[]> {
-  if (GRADSHOW_MODE) {
-    return [
-      {
-        lang: "en",
-        version: "1.1.2",
-        lemma_filename: "en-v1.1.2-lemma.zip",
-        lemma_download_url: "",
-        tag: "gradshow",
-        corpus: [
-          { "Data source": "Bundled exhibition pack" },
-          { "Corpora used": "English" },
-        ],
-      },
-    ];
-  }
   let packs: PackCatalogEntry[] = PACK_CATALOG;
 
   if (isElectronApp()) {
@@ -1039,17 +1010,6 @@ export async function getPacks(): Promise<PackCatalogEntry[]> {
 
 // 설치 상태
 export async function getInstalled() {
-  if (GRADSHOW_MODE) {
-    return [
-      {
-        lang: "en",
-        version: "1.1.2",
-        installed: true,
-        lemma_installed: true,
-        model_installed: false,
-      },
-    ];
-  }
   if (isCapacitorApp()) {
     return getInstalledNativePacks();
   }
