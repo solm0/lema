@@ -68,7 +68,7 @@ export function normalizePacksForTargetRelease(packs: Pack[]): Pack[] {
     });
 }
 
-export default function PackTable() {
+export default function PackTable({ demoMode = false }: { demoMode?: boolean }) {
   const { t } = useI18n();
   const [packs, setPacks] = useState<Pack[]>([]);
   const [installed, setInstalled] = useState<InstalledPack[]>([]);
@@ -369,7 +369,7 @@ export default function PackTable() {
                     const key = `${pack.lang}-${pack.version}`;
                     const isHiddenVersion = isHidden(pack);
                     const shouldDisableRemove =
-                      !hasInstalledPackFiles(state);
+                      demoMode || !hasInstalledPackFiles(state);
 
                     return (
                       <div

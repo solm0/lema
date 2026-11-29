@@ -14,6 +14,7 @@ const LEGACY_STORAGE_KEY = "nautilus_settings";
 const LEGACY_SWIPE_HINT_DISMISSED_KEY = "lema_lemma_swipe_hint_dismissed";
 
 export type AppSettings = {
+  demo_mode: boolean;
   lemma_info: boolean;
   system_language: "en" | "ko";
   theme: ThemeId;
@@ -25,6 +26,7 @@ export type AppSettings = {
 };
 
 const DEFAULT_SETTINGS: AppSettings = {
+  demo_mode: false,
   lemma_info: false,
   system_language: "en",
   theme: "system",

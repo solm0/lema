@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { getLocalLemmaRecap } from "../../localRecap";
+import { getLocalLemmaRecap, resetTodayLocalLemmaRecapSession } from "../../localRecap";
 import { useI18n } from "../../i18n";
 import type { RecapState } from "../pageTypes";
 import { useSettings } from "../useSettings";
@@ -31,7 +31,19 @@ export default function Revival() {
     void getLocalLemmaRecap(settings.recap_languages).then(setRecap).catch(() => setRecap(null));
   }, [settings.recap_languages]);
 
-  useEffect(() => { loadRecap(); }, [loadRecap]);
+  const resetAndLoadRecap = useCallback(() => {
+    void resetTodayLocalLemmaRecapSession(settings.recap_languages)
+      .then(loadRecap)
+      .catch(() => loadRecap());
+  }, [loadRecap, settings.recap_languages]);
+
+  useEffect(() => {
+    if (settings.demo_mode) {
+      resetAndLoadRecap();
+      return;
+    }
+    loadRecap();
+  }, [loadRecap, resetAndLoadRecap, settings.demo_mode]);
 
   if (recap?.state === "completed") {
     return <RevivalBanner title={t("This week's Revival is complete.")} description={t("See you next week.")} />;
@@ -43,7 +55,7 @@ export default function Revival() {
     return <RevivalBanner title={t("Revival is not available yet.")} description={t("Check back after more lemmas have been collected.")} />;
   }
   return (
-    <Recap onFinished={loadRecap} languages={settings.recap_languages}
+    <Recap onFinished={settings.demo_mode ? resetAndLoadRecap : loadRecap} languages={settings.recap_languages}
       renderTrigger={({ start, loading }) => (
         <RevivalBanner
           title={t("We found lemmas ready to be revived.")}

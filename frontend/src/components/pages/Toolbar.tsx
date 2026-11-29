@@ -7,6 +7,7 @@ import { useRef, useState } from "react";
 import { createLocalNotebook } from "../../localLibrary";
 import { isCapacitorApp } from "../../platform";
 import { useI18n } from "../../i18n";
+import { useSettings } from "../useSettings";
 
 function CreateNotebookContent({
   onCreate,
@@ -67,6 +68,7 @@ export function Toolbar({
 }) {
   const mobileApp = isCapacitorApp();
   const { t } = useI18n();
+  const { settings } = useSettings();
   const [openFilePopup, setOpenFilePopup] = useState(false);
   const [openFolderModal, setOpenFolderModal] = useState(false);
 
@@ -98,18 +100,24 @@ export function Toolbar({
         <Music4 size={15} />
         {t("Get lyrics")}
       </Link>
-      {!mobileApp ? (
-        <a
-          href="https://chromewebstore.google.com/detail/nautilus/fedaaafnilhpkoknpbkkppicjkalgflk?hl=ko"
-          target="_blank"
-          rel="noreferrer"
-          onClick={() => setOpenFilePopup(false)}
-          className="w-full px-3 py-2 hover:bg-neutral-100 text-left flex items-center gap-2"
+      {(!mobileApp || settings.demo_mode) && (
+        <button
+          type="button"
+          disabled={settings.demo_mode}
+          onClick={() => {
+            setOpenFilePopup(false);
+            window.open(
+              "https://chromewebstore.google.com/detail/nautilus/fedaaafnilhpkoknpbkkppicjkalgflk?hl=ko",
+              "_blank",
+              "noopener,noreferrer",
+            );
+          }}
+          className="w-full px-3 py-2 hover:bg-neutral-100 text-left flex items-center gap-2 disabled:pointer-events-none disabled:opacity-30"
         >
           <Globe2 size={15} />
           {t("Chrome browser")}
-        </a>
-      ) : null}
+        </button>
+      )}
     </>
   )
 

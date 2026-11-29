@@ -502,7 +502,10 @@ export default function Setting() {
   const [debugRecap, setDebugRecap] = useState<RecapState | null>(null);
   const [rerollingRecap, setRerollingRecap] = useState(false);
   const [resettingRecap, setResettingRecap] = useState(false);
+  const [showDemoModeControl, setShowDemoModeControl] = useState(false);
   const languagePacksRef = useRef<HTMLHeadingElement | null>(null);
+  const languagePacksTapCount = useRef(0);
+  const languagePacksTapTimeout = useRef<number | null>(null);
   const {
     settings,
     toggleSetting,
@@ -514,8 +517,42 @@ export default function Setting() {
     draftRecapLanguages,
     settings.recap_languages,
   );
+  const demoMode = settings.demo_mode;
   const location = useLocation();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    setShowDemoModeControl(false);
+    languagePacksTapCount.current = 0;
+    if (languagePacksTapTimeout.current !== null) {
+      window.clearTimeout(languagePacksTapTimeout.current);
+      languagePacksTapTimeout.current = null;
+    }
+  }, [location.pathname]);
+
+  useEffect(() => () => {
+    if (languagePacksTapTimeout.current !== null) {
+      window.clearTimeout(languagePacksTapTimeout.current);
+    }
+  }, []);
+
+  function revealDemoModeControl() {
+    languagePacksTapCount.current += 1;
+    if (languagePacksTapTimeout.current !== null) {
+      window.clearTimeout(languagePacksTapTimeout.current);
+    }
+    languagePacksTapTimeout.current = window.setTimeout(() => {
+      languagePacksTapCount.current = 0;
+      languagePacksTapTimeout.current = null;
+    }, 3000);
+
+    if (languagePacksTapCount.current >= 10) {
+      setShowDemoModeControl(true);
+      languagePacksTapCount.current = 0;
+      window.clearTimeout(languagePacksTapTimeout.current);
+      languagePacksTapTimeout.current = null;
+    }
+  }
 
   useEffect(() => {
     if (!mobileApp) return;
@@ -688,7 +725,8 @@ export default function Setting() {
                 <select
                   value={settings.theme}
                   onChange={handleThemeChange}
-                  className="border border-neutral-200 rounded-sm py-0.5 text-sm focus:outline-none hover:bg-neutral-100"
+                  disabled={demoMode}
+                  className="border border-neutral-200 rounded-sm py-0.5 text-sm focus:outline-none hover:bg-neutral-100 disabled:pointer-events-none disabled:opacity-30"
                 >
                   {themeOptions.map(({ id, label }) => (
                     <option key={id} value={id}>{t(label)}</option>
@@ -748,7 +786,10 @@ export default function Setting() {
         </section>
 
         {mobileApp && (
-          <section className="w-full flex flex-col gap-7 items-start">
+          <section
+            aria-disabled={demoMode}
+            className={`w-full flex flex-col gap-7 items-start ${demoMode ? "opacity-30 pointer-events-none" : ""}`}
+          >
             <h3 className="sticky top-0 bg-neutral-50 z-10">{t("Notifications")}</h3>
             <div className="flex flex-col gap-4">
               <div className="flex items-center gap-2 text-sm">
@@ -803,26 +844,47 @@ export default function Setting() {
         )}
 
         <section className="w-full flex flex-col gap-6">
-          <h3 ref={languagePacksRef} className="sticky top-0 bg-neutral-50 z-10 w-full pb-1">{t("Language packs")}</h3>
+          <h3
+            ref={languagePacksRef}
+            onClick={revealDemoModeControl}
+            className="sticky top-0 bg-neutral-50 z-10 w-full pb-1"
+          >
+            {t("Language packs")}
+          </h3>
+          {showDemoModeControl ? (
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={demoMode}
+                onChange={(event) => setSettings((previous) => ({
+                  ...previous,
+                  demo_mode: event.target.checked,
+                }))}
+              />
+              <span>Demo mode</span>
+            </label>
+          ) : null}
           <p className="text-sm">
             {t("To reduce storage, keep a single language version.")}
           </p>
           <fieldset className="min-w-0 border-0 p-0">
-            <PackTable />
+            <PackTable demoMode={demoMode} />
           </fieldset>
         </section>
 
-        <LocalLibrarySection />
+        <div aria-disabled={demoMode} className={demoMode ? "opacity-30 pointer-events-none" : undefined}>
+          <LocalLibrarySection disabled={demoMode} />
+        </div>
 
 
-        <section className="w-full flex flex-col gap-6 items-start">
+        <section aria-disabled={demoMode} className={`w-full flex flex-col gap-6 items-start ${demoMode ? "opacity-30 pointer-events-none" : ""}`}>
           <h3 className="sticky top-0 bg-neutral-50 z-10 w-full">{t("Profile")}</h3>
           <fieldset className="min-w-0 border-0 p-0">
             <UserProfile />
           </fieldset>
         </section>
 
-         <section className="w-full flex flex-col gap-6 items-start">
+         <section aria-disabled={demoMode} className={`w-full flex flex-col gap-6 items-start ${demoMode ? "opacity-30 pointer-events-none" : ""}`}>
           <h3 className="sticky top-0 bg-neutral-50 z-10 w-full">{t("Debug")}</h3>
           <div className="flex flex-col items-start text-sm gap-3">
             <div className="flex items-center gap-2 text-sm">
