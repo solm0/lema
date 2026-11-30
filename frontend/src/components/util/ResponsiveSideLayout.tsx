@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { isCapacitorApp } from "../../platform";
 import { useLayout } from "../RootLayout";
 import { useSettings } from "../useSettings";
 import { MobileSwipeHint, MobileSwipeHintCard } from "./MobileSwipeHint";
@@ -47,7 +46,7 @@ export default function ResponsiveSideLayout({
   } = useLayout();
   const { settings, setSettings } = useSettings();
   const [isMobile, setIsMobile] = useState(
-    () => isCapacitorApp() || (typeof window !== "undefined" && window.innerWidth < 768),
+    () => typeof window !== "undefined" && window.innerWidth < 768,
   );
   const [desktopWidth, setDesktopWidth] = useState(() => {
     if (typeof window === "undefined") return DEFAULT_DESKTOP_WIDTH;
@@ -94,7 +93,7 @@ export default function ResponsiveSideLayout({
   useEffect(() => {
     const updateViewport = () => {
       setViewportWidth(window.innerWidth);
-      setIsMobile(isCapacitorApp() || window.innerWidth < 768);
+      setIsMobile(window.innerWidth < 768);
     };
     updateViewport();
     window.addEventListener("resize", updateViewport);
