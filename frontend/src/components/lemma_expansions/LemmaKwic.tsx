@@ -205,10 +205,11 @@ const KwicRow = forwardRef<KwicRowHandle, KwicRowProps>(function KwicRow(
     >
       {/* pointer-events-none으로 stacking context 충돌 방지 */}
       <div
-        className={[
-          "transition-colors pointer-events-none absolute inset-0 z-0 h-12",
-          hovered.pos === t.pos ? "bg-pos-highlight" : "opacity-0",
-        ].join(" ")}
+        className="pointer-events-none absolute inset-0 z-0 h-12 transition-opacity"
+        style={{
+          backgroundColor: "var(--app-accent)",
+          opacity: hovered.pos === t.pos ? 0.18 : 0,
+        }}
       />
       <div className="relative z-10">
         <TokenInLemmaExpansion

@@ -223,19 +223,30 @@ export function NewPage() {
             <button
               type="button"
               onClick={() => navigate("/lyric")}
-              className={`relative isolate ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
+              className={`relative isolate ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-accent transition-colors disabled:cursor-not-allowed disabled:opacity-35 ${
                 hasTrack
-                  ? "bg-accent/15 text-accent"
-                  : "bg-transparent hover:bg-neutral-100"
+                  ? "bg-transparent"
+                  : "bg-transparent hover:bg-neutral-100 text-inherit"
               }`}
               title={t("Get lyrics")}
             >
               {hasTrack ? (
                 <span
                   aria-hidden="true"
-                  className="absolute -inset-2 z-0 rounded-full bg-accent/10 animate-ping motion-reduce:animate-none"
-                  style={{ animationDuration: "2.4s" }}
+                  className="pointer-events-none absolute inset-0 z-0 rounded-full"
+                  style={{ backgroundColor: "var(--app-accent)", opacity: 0.15 }}
                 />
+              ) : null}
+              {hasTrack ? (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -inset-2 z-0 opacity-10"
+                >
+                  <span
+                    className="absolute inset-0 rounded-full bg-accent animate-ping motion-reduce:animate-none"
+                    style={{ animationDuration: "2.4s" }}
+                  />
+                </span>
               ) : null}
               <Music4 size={18} className="relative z-10" />
             </button>

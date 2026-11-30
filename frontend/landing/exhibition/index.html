@@ -5,27 +5,22 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Lema Exhibition</title>
     <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="preconnect" href="https://use.typekit.net" crossorigin />
+    <link rel="preconnect" href="https://p.typekit.net" crossorigin />
+    <link rel="preload" as="style" href="https://use.typekit.net/cbq7acl.css" />
+    <link rel="stylesheet" href="https://use.typekit.net/cbq7acl.css" />
+    <style>
+      html.exhibition-font-loading #root { visibility: hidden; }
+    </style>
     <script>
-      (function(d) {
-        var config = { kitId: 'cbq7acl', scriptTimeout: 3000, async: true },
-          h = d.documentElement,
-          t = setTimeout(function() {
-            h.className = h.className.replace(/\bwf-loading\b/g, "") + " wf-inactive";
-          }, config.scriptTimeout),
-          tk = d.createElement("script"), f = false,
-          s = d.getElementsByTagName("script")[0], a;
-        h.className += " wf-loading";
-        tk.src = "https://use.typekit.net/" + config.kitId + ".js";
-        tk.async = true;
-        tk.onload = tk.onreadystatechange = function() {
-          a = this.readyState;
-          if (f || a && a !== "complete" && a !== "loaded") return;
-          f = true;
-          clearTimeout(t);
-          try { Typekit.load(config); } catch (e) {}
-        };
-        s.parentNode.insertBefore(tk, s);
-      })(document);
+      document.documentElement.classList.add("exhibition-font-loading");
+      Promise.race([
+        Promise.all([
+          document.fonts.load('400 1em "proxima-nova-hangeul"'),
+          document.fonts.load('600 1em "proxima-nova-hangeul"'),
+        ]),
+        new Promise((resolve) => window.setTimeout(resolve, 3500)),
+      ]).finally(() => document.documentElement.classList.remove("exhibition-font-loading"));
     </script>
   </head>
   <body>

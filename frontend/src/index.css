@@ -344,13 +344,6 @@ h3 {
   font-weight: var(--font-weight-medium);
 }
 
-/* KWIC words that share the hovered word's part of speech.  Mixing the
- * palette accent into the page keeps the highlight close to its background
- * across light and dark themes without relying on element opacity. */
-:root {
-  --app-pos-highlight: color-mix(in srgb, var(--app-accent) 18%, var(--app-page-bg));
-}
-
 @keyframes today-example-shimmer {
   from { left: -50%; }
   to { left: 150%; }
