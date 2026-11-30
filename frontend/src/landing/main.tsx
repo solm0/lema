@@ -346,7 +346,7 @@ function ExhibitionPagePreview({ clickingDifference, panelOpen }: { clickingDiff
           }}
         />
       </div>
-      <aside className={`exhibition-page-sidebar shrink-0 overflow-hidden border-l border-[var(--app-border)] !bg-[var(--app-surface-raised)] transition-[width,opacity] duration-500 ease-in-out ${panelOpen ? "w-[42%] opacity-100" : "w-0 opacity-0"}`}>
+      <aside className={`exhibition-page-sidebar shrink-0 overflow-hidden border-l border-[var(--app-border)] !bg-[var(--app-surface-raised)] transition-[width,opacity] duration-500 ease-in-out ${panelOpen ? "w-[42%] opacity-100" : "w-0 opacity-0"}`} style={{ "--breadcrumb-background-fill": "var(--app-page-bg)" } as CSSProperties}>
         <div className="h-full min-w-[15rem] bg-[var(--app-surface-raised)]">
           <Desk initialLemma={differenceData} language="en" onToggleInterest={async () => undefined} saveUserExample={false} />
         </div>

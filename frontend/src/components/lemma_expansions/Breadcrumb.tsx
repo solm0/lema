@@ -174,7 +174,8 @@ const Breadcrumb = forwardRef<
       .attr("id", "dot-bg")
       .attr("width", "100%")
       .attr("height", "100%")
-      .attr("fill", "url(#dotgrid)");
+      .style("fill", "var(--breadcrumb-background-fill, url(#dotgrid))")
+      .style("pointer-events", "none");
 
     const zoom = d3.zoom<SVGSVGElement, unknown>()
       .scaleExtent([0.5, 3])
