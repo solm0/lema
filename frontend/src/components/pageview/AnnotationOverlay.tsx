@@ -20,7 +20,7 @@ export type AnnotationAnchor = {
 };
 
 function isMobileLike() {
-  return window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+  return window.innerWidth < 768;
 }
 
 export default function AnnotationOverlay({

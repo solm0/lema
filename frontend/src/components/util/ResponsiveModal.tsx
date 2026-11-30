@@ -32,11 +32,10 @@ export function ResponsiveModal({
   const startY = useRef(0);
   const dragging = useRef(false);
 
-  // 디바이스 판별
+  // 레이아웃은 입력 방식이 아니라 화면 폭으로 판별한다.
   useEffect(() => {
     const check = () => {
-      const coarse = window.matchMedia("(pointer: coarse)").matches;
-      setIsMobile(coarse || window.innerWidth < 768);
+      setIsMobile(window.innerWidth < 768);
     };
     check();
     window.addEventListener("resize", check);

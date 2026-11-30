@@ -41,7 +41,10 @@ final class JapaneseNlpAnalyzer {
     private final JapaneseSudachiAnalyzer delegate;
 
     JapaneseNlpAnalyzer(File modelDirectory, LemmaKeyLookup lookup) throws Exception {
-        delegate = new JapaneseSudachiAnalyzer(modelDirectory, lookup::contains);
+        delegate = new JapaneseSudachiAnalyzer(
+            modelDirectory,
+            lookup == null ? null : lookup::contains
+        );
     }
 
     static boolean modelsAvailable(File modelDirectory) {

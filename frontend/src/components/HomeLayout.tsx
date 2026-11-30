@@ -18,7 +18,7 @@ const ONLINE_RECONNECT_GRACE_MS = 3000;
 function detectMobileLike() {
   if (typeof window === "undefined") return false;
 
-  return window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+  return window.innerWidth < 768;
 }
 
 export function Side() {

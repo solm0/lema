@@ -30,13 +30,13 @@ Kiwi CoNg 모델은 네이티브 메모리를 많이 사용하므로 한국어 �
 native/total PSS도 함께 확인해야 한다. Samsung SM-S906N 기준 1,000문장 품질 게이트는
 통과했지만 peak total PSS가 약 766MB여서 성능 기준선에는 이 제한을 명시적으로 남긴다.
 
-영어 언어팩의 실제 다운로드·검증·삭제를 연결된 기기에서 확인하려면 다음 opt-in
+언어팩의 실제 다운로드·검증·삭제를 연결된 기기에서 확인하려면 아래처럼 언어별 opt-in
 계측 테스트를 실행한다. runner 인수를 생략한 일반 계측 테스트에서는 다운로드를 건너뛴다.
 
 ```sh
-./gradlew :app:connectedStandardDebugAndroidTest \
+./gradlew :app:connectedDebugAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=com.solmi.lema.AndroidLanguagePackStoreInstrumentedTest \
-  -Pandroid.testInstrumentationRunnerArguments.runLanguagePackDownloadTest=true
+  -Pandroid.testInstrumentationRunnerArguments.runJapaneseLanguagePackDownloadTest=true
 ```
 
 ## 릴리스

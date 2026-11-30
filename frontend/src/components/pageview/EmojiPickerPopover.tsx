@@ -33,7 +33,7 @@ export default function EmojiPickerPopover({
   const { isDark } = useTheme();
   const PICKER_WIDTH = 320;
   const PICKER_HEIGHT = 420;
-  const mobile = window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+  const mobile = window.innerWidth < 768;
 
   const left = mobile
     ? Math.max(12, (window.innerWidth - 300) / 2)

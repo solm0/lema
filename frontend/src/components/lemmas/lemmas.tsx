@@ -184,7 +184,7 @@ export default function Lemmas() {
   const searchRef = useRef<HTMLInputElement>(null);
   const mobile =
     typeof window !== "undefined" &&
-    window.matchMedia("(pointer: coarse)").matches;
+    window.innerWidth < 768;
   const load = useCallback(
     async (offset = 0, append = false) => {
       setLoading(true);

@@ -34,6 +34,9 @@ public class AndroidLanguagePackStoreInstrumentedTest {
     private static final String KOREAN_PACK_URL =
         "https://huggingface.co/datasets/solm0/nautilus-releases/resolve/main/"
             + "language-packs/ko/1.1.2/ko-v1.1.2-lemma.zip";
+    private static final String JAPANESE_PACK_URL =
+        "https://huggingface.co/datasets/solm0/nautilus-releases/resolve/main/"
+            + "language-packs/ja/1.1.2/ja-v1.1.2-lemma.zip";
 
     @Test
     public void downloadsReadsAndDeletesEnglishPackWhenExplicitlyRequested() throws Exception {
@@ -187,5 +190,47 @@ public class AndroidLanguagePackStoreInstrumentedTest {
 
         store.uninstall("ko", "1.1.2");
         assertNull(store.latestReadyDirectory("ko"));
+    }
+
+    @Test
+    public void downloadsReadsAndDeletesJapanesePackWhenExplicitlyRequested() throws Exception {
+        Bundle arguments = InstrumentationRegistry.getArguments();
+        Assume.assumeTrue("true".equals(arguments.getString("runJapaneseLanguagePackDownloadTest")));
+
+        Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+        AndroidLanguagePackStore store = new AndroidLanguagePackStore(context);
+        store.uninstall("ja", "1.1.2");
+
+        store.install(
+            "ja",
+            "1.1.2",
+            "ja-v1.1.2-lemma.zip",
+            JAPANESE_PACK_URL,
+            (progress, status, detail, modelPercent) -> { }
+        );
+
+        File installed = store.latestReadyDirectory("ja");
+        assertNotNull(installed);
+        assertEquals("1.1.2", installed.getName());
+        assertTrue(new File(installed, "lemma_pack.db").isFile());
+        assertTrue(JapaneseNlpAnalyzer.modelsAvailable(
+            new File(new File(installed, "models"), JapaneseNlpAnalyzer.MODEL_DIRECTORY)
+        ));
+
+        JSArray packs = store.installedPacks();
+        JSONObject japaneseState = null;
+        for (int index = 0; index < packs.length(); index += 1) {
+            JSONObject state = packs.getJSONObject(index);
+            if ("ja".equals(state.optString("lang"))
+                && "1.1.2".equals(state.optString("version"))) {
+                japaneseState = state;
+                break;
+            }
+        }
+        assertNotNull(japaneseState);
+        assertTrue(japaneseState.getBoolean("installed"));
+
+        store.uninstall("ja", "1.1.2");
+        assertNull(store.latestReadyDirectory("ja"));
     }
 }

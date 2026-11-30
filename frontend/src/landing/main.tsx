@@ -71,7 +71,7 @@ const EXHIBITION_STEPS = [
 
 // Adjust these independently as the on-site demo is timed. Progress is always
 // calculated against the current step's own total duration.
-const EXHIBITION_STEP_DURATIONS_MS = [10_000, 7_200, 4_400, 3_000, 10_000] as const;
+const EXHIBITION_STEP_DURATIONS_MS = [5_000, 7_200, 5_400, 5_000, 10_000] as const;
 const EXHIBITION_CYCLE_DURATION_MS = EXHIBITION_STEP_DURATIONS_MS.reduce(
   (total, duration) => total + duration,
   0,
@@ -102,7 +102,10 @@ function ExhibitionProgress({
 }) {
   return (
     <div className="fixed inset-x-0 top-0 z-10 px-7 pt-8 sm:px-12 sm:pt-10" aria-label={`${step + 1} / ${EXHIBITION_STEPS.length}`}>
-      <div className="mx-auto flex w-full max-w-5xl gap-4">
+      <div className="absolute left-7 top-8 flex size-[100px] items-center justify-center rounded-full bg-[var(--app-text-strong)] text-[2.5rem] font-semibold leading-none text-neutral-50 sm:left-12 sm:top-10" aria-label={`현재 ${step + 1}단계`}>
+        {step + 1}
+      </div>
+      <div className="mx-auto flex w-full max-w-5xl gap-4 pl-[8rem]">
         {EXHIBITION_STEPS.map((_, index) => (
           <button
             key={index}
@@ -125,28 +128,28 @@ function ExhibitionProgress({
 function ExhibitionMusicPrompt() {
   return (
     <div className="pointer-events-none h-full w-full bg-neutral-100">
-      <div className="relative flex h-full min-w-0 justify-center p-4 pb-8 md:px-4 md:pb-6">
-        <div className="absolute bottom-4 flex w-[min(48rem,calc(100%-2rem))] flex-col rounded-3xl bg-neutral-50 p-4 shadow-none md:bottom-6">
+      <div className="relative flex h-full min-w-0 justify-center p-[2.5cqw] pb-[5cqw]">
+        <div className="absolute bottom-[2.5cqw] flex w-[calc(100%-5cqw)] flex-col rounded-[3.75cqw] bg-neutral-50 p-[2.5cqw] shadow-none">
           <textarea
             rows={1}
             readOnly
             tabIndex={-1}
             aria-label="Paste text"
             placeholder="Paste text"
-            className="min-h-[1lh] max-h-[10lh] w-full resize-none bg-transparent px-1 text-base leading-6 outline-none placeholder:text-neutral-400"
+            className="min-h-[1lh] max-h-[10lh] w-full resize-none bg-transparent px-[0.625cqw] text-[2.5cqw] leading-[3.75cqw] outline-none placeholder:text-neutral-400"
           />
-          <div className="mt-3 flex items-end gap-3">
-            <span className="h-10 w-28 rounded-sm border border-neutral-300 bg-transparent" aria-hidden="true" />
-            <span className="relative isolate ml-auto flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
+          <div className="mt-[1.875cqw] flex items-end gap-[1.875cqw]">
+            <span className="h-[6.25cqw] w-[17.5cqw] rounded-[0.625cqw] border border-neutral-300 bg-transparent" aria-hidden="true" />
+            <span className="relative isolate ml-auto flex h-[6.25cqw] w-[6.25cqw] shrink-0 items-center justify-center rounded-full bg-accent/15 text-accent">
               <span
                 aria-hidden="true"
                 className="absolute -inset-2 z-0 rounded-full bg-accent/10 animate-ping motion-reduce:animate-none"
                 style={{ animationDuration: "2.4s" }}
               />
-              <Music4 size={18} className="relative z-10" />
+              <Music4 className="relative z-10 h-[2.8125cqw] w-[2.8125cqw]" />
             </span>
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-200 text-neutral-400">
-              <ArrowUp size={18} />
+            <span className="flex h-[6.25cqw] w-[6.25cqw] shrink-0 items-center justify-center rounded-full bg-neutral-200 text-neutral-400">
+              <ArrowUp className="h-[2.8125cqw] w-[2.8125cqw]" />
             </span>
           </div>
         </div>
@@ -165,6 +168,8 @@ const EXHIBITION_LYRICS = [
   "Ready to walk you through the night",
 ];
 const EXHIBITION_LANGUAGES = ["de", "en", "ja", "ko", "ru"];
+const EXHIBITION_LANGUAGE_HOVER_INTERVAL_MS = 200;
+const EXHIBITION_LANGUAGE_HOVER_DURATION_MS = EXHIBITION_LANGUAGE_HOVER_INTERVAL_MS * 2;
 const EXHIBITION_PAGE_LINES = [
   "Years, days, makes no difference to me babe",
   "You look exactly the same to me",
@@ -186,10 +191,10 @@ type LyricsPromptPhase =
   | "go-wait";
 
 function ExhibitionLyricsPrompt({
-  languageIndex,
+  highlightedLanguageIndexes,
   phase,
 }: {
-  languageIndex: number | null;
+  highlightedLanguageIndexes: number[];
   phase: LyricsPromptPhase;
 }) {
   const languageSelected = !["scan", "unselected"].includes(phase);
@@ -208,44 +213,44 @@ function ExhibitionLyricsPrompt({
       : "bg-neutral-700 text-neutral-200";
 
   return (
-    <div className="pointer-events-none flex h-full w-full flex-col items-start gap-2 bg-neutral-100 px-6 pb-4 pt-12">
-      <div className="flex flex-1 min-h-0 w-full max-w-3xl flex-col gap-4 items-start opacity-30">
+    <div className="pointer-events-none flex h-full w-full flex-col items-start gap-[1.25cqw] bg-neutral-100 px-[3.75cqw] pb-[2.5cqw] pt-[7.5cqw]">
+      <div className="flex flex-1 min-h-0 w-full max-w-3xl flex-col gap-[2.5cqw] items-start opacity-[0.45]">
         <div className="flex min-h-0 w-full flex-1 flex-col">
-          <div className="flex w-full items-start gap-4 rounded-sm bg-neutral-50 p-4">
-            <div className="flex w-full flex-col gap-1">
-              <p className="text-3xl font-semibold">Masterpiece</p>
-              <p className="truncate text-sm">
+          <div className="flex w-full items-start gap-[2.5cqw] rounded-[0.625cqw] bg-neutral-50 p-[2.5cqw]">
+            <div className="flex w-full flex-col gap-[0.625cqw]">
+              <p className="text-[3.75cqw] font-semibold">Masterpiece</p>
+              <p className="truncate text-[1.75cqw]">
                 <span>Big Thief</span>
                 <span className="text-neutral-400"> | Masterpiece</span>
               </p>
             </div>
-            <div className="flex h-4 items-end gap-[3px]" aria-hidden="true">
+            <div className="flex h-[2.5cqw] items-end gap-[0.46875cqw]" aria-hidden="true">
               {[40, 100, 65, 85].map((height, index) => (
                 <span
                   key={height}
-                  className="animate-waveform w-[3px] rounded-full bg-neutral-900"
+                  className="animate-waveform w-[0.46875cqw] rounded-full bg-neutral-900"
                   style={{ height: `${height}%`, animationDelay: `${index * 0.12}s` }}
                 />
               ))}
             </div>
           </div>
-          <div className="relative min-h-0 flex-1 overflow-hidden rounded-sm py-4 text-lg md:text-xl">
-            <span className="absolute right-3 top-3 text-sm text-neutral-500">plain</span>
-            <div className="whitespace-pre-wrap text-neutral-700">
+          <div className="relative min-h-0 flex-1 overflow-hidden rounded-[0.625cqw] py-[2.5cqw] text-[2.5cqw]">
+            <span className="absolute right-[1.875cqw] top-[1.875cqw] text-[1.75cqw] text-neutral-500">plain</span>
+            <div className="whitespace-pre-wrap leading-[2em] text-neutral-700">
               {EXHIBITION_LYRICS.join("\n")}
             </div>
           </div>
         </div>
       </div>
-      <div className="h-[3.75rem] origin-top-left scale-150">
-        <div className="flex h-10 w-auto min-w-12 items-center gap-1 rounded-sm bg-neutral-200/80 p-1">
+      <div className="h-[9.375cqw] origin-top-left scale-150">
+        <div className="flex h-[6.25cqw] w-auto min-w-[7.5cqw] items-center gap-[0.625cqw] rounded-[0.625cqw] bg-neutral-200/80 p-[0.625cqw]">
           {EXHIBITION_LANGUAGES.map((language, index) => {
             const isSelected = languageSelected && language === "en";
-            const isHighlighted = !languageSelected && index === languageIndex;
+            const isHighlighted = !languageSelected && highlightedLanguageIndexes.includes(index);
             return (
               <span
                 key={language}
-                className={`flex h-full items-center rounded px-2 text-sm transition-colors duration-500 ${
+                className={`flex h-full items-center rounded-[0.625cqw] px-[1.25cqw] text-[1.75cqw] transition-colors duration-500 ${
                   isSelected
                     ? "bg-neutral-900 text-neutral-50"
                     : isHighlighted
@@ -260,7 +265,7 @@ function ExhibitionLyricsPrompt({
         </div>
       </div>
       <div className="w-full">
-        <span className={`inline-flex h-[3.75rem] w-full items-center justify-center rounded-full px-4 text-[1.3125rem] font-medium transition-all duration-500 ease-in-out ${
+        <span className={`inline-flex h-[9.375cqw] w-full items-center justify-center rounded-full px-[2.5cqw] text-[3.28125cqw] font-medium transition-all duration-500 ease-in-out ${
           showGoToPage
             ? goClassName
             : languageSelected
@@ -283,6 +288,9 @@ function ExhibitionPagePreview({ clickingDifference, panelOpen }: { clickingDiff
     kwic: [
       { line_id: 274650, tokens: [{ surface: "They", lemma: null, pos: "PRON" }, { surface: "have", lemma: null, pos: "VERB" }, { surface: "many", lemma: "many", pos: "ADJ" }, { surface: "differences", lemma: "difference", pos: "NOUN" }, { surface: ".", lemma: null, pos: "PUNCT" }], match_indices: [3] },
       { line_id: 276852, tokens: [{ surface: "They", lemma: null, pos: "PRON" }, { surface: "see", lemma: "see", pos: "VERB" }, { surface: "it", lemma: null, pos: "PRON" }, { surface: "as", lemma: null, pos: "ADP" }, { surface: "making", lemma: "make", pos: "VERB" }, { surface: "a", lemma: null, pos: "DET" }, { surface: "difference", lemma: "difference", pos: "NOUN" }, { surface: "to", lemma: null, pos: "ADP" }, { surface: "people", lemma: "people", pos: "NOUN" }, { surface: "'s", lemma: null, pos: "PART" }, { surface: "lives", lemma: "life", pos: "NOUN" }, { surface: ".", lemma: null, pos: "PUNCT" }], match_indices: [6] },
+      { line_id: 311904, tokens: [{ surface: "The", lemma: null, pos: "DET" }, { surface: "difference", lemma: "difference", pos: "NOUN" }, { surface: "is", lemma: null, pos: "VERB" }, { surface: "easy", lemma: "easy", pos: "ADJ" }, { surface: "to", lemma: null, pos: "PART" }, { surface: "see", lemma: "see", pos: "VERB" }, { surface: ".", lemma: null, pos: "PUNCT" }], match_indices: [1] },
+      { line_id: 347221, tokens: [{ surface: "I", lemma: null, pos: "PRON" }, { surface: "can", lemma: null, pos: "AUX" }, { surface: "tell", lemma: "tell", pos: "VERB" }, { surface: "the", lemma: null, pos: "DET" }, { surface: "difference", lemma: "difference", pos: "NOUN" }, { surface: "now", lemma: "now", pos: "ADV" }, { surface: ".", lemma: null, pos: "PUNCT" }], match_indices: [4] },
+      { line_id: 389475, tokens: [{ surface: "Small", lemma: "small", pos: "ADJ" }, { surface: "differences", lemma: "difference", pos: "NOUN" }, { surface: "can", lemma: null, pos: "AUX" }, { surface: "change", lemma: "change", pos: "VERB" }, { surface: "everything", lemma: "everything", pos: "PRON" }, { surface: ".", lemma: null, pos: "PUNCT" }], match_indices: [1] },
     ],
   };
   const blocks: TextBlock[] = EXHIBITION_PAGE_LINES.map((text, index) => ({
@@ -317,7 +325,7 @@ function ExhibitionPagePreview({ clickingDifference, panelOpen }: { clickingDiff
         />
       </div>
       <aside className={`shrink-0 overflow-hidden border-l border-[var(--app-border)] bg-[var(--app-surface-raised)] transition-[width,opacity] duration-500 ease-in-out ${panelOpen ? "w-[42%] opacity-100" : "w-0 opacity-0"}`}>
-        <div className="min-w-[15rem]">
+        <div className="h-full min-w-[15rem]">
           <Desk initialLemma={differenceData} language="en" onToggleInterest={async () => undefined} saveUserExample={false} />
         </div>
       </aside>
@@ -338,7 +346,8 @@ function ExhibitionPage() {
     completedDuration += EXHIBITION_STEP_DURATIONS_MS[step];
     step += 1;
   }
-  const progress = (cycleElapsed - completedDuration) / EXHIBITION_STEP_DURATIONS_MS[step];
+  const stepElapsedMs = cycleElapsed - completedDuration;
+  const progress = stepElapsedMs / EXHIBITION_STEP_DURATIONS_MS[step];
   const wordOffset = EXHIBITION_STEPS.slice(0, step).reduce(
     (total, text) => total + text.split(" ").length,
     0,
@@ -366,31 +375,35 @@ function ExhibitionPage() {
     : EXHIBITION_STEPS[step].split(" ");
   const hasVisual = step === 1 || step === 2 || step === 3 || step === 4;
   const lyricsPhase: LyricsPromptPhase = step === 2
-    ? progress < 0.22727
+    ? stepElapsedMs < 1_000
       ? "scan"
-      : progress < 0.31818
+      : stepElapsedMs < 1_400
         ? "unselected"
-        : progress < 0.54545
+        : stepElapsedMs < 2_400
           ? "save-ready"
-          : progress < 0.65909
+          : stepElapsedMs < 2_900
             ? "save-press"
-            : progress < 0.77273
+            : stepElapsedMs < 3_400
               ? "save-hover"
-              : progress < 1
+              : stepElapsedMs < 5_400
                 ? "save-disabled"
                 : "go-wait"
     : step === 3
-      ? progress < 1 / 3
+      ? stepElapsedMs < 2_000
           ? "go-wait"
-          : progress < 1 / 2
+          : stepElapsedMs < 2_500
             ? "go-hover"
-            : progress < 2 / 3
+            : stepElapsedMs < 3_000
               ? "go-press"
               : "go-wait"
       : "scan";
-  const languageIndex = step === 2 && lyricsPhase === "scan"
-    ? Math.min(EXHIBITION_LANGUAGES.length - 1, Math.floor(progress / 0.045454))
-    : null;
+  const highlightedLanguageIndexes = step === 2
+    ? EXHIBITION_LANGUAGES.flatMap((_, index) => {
+        const hoverStart = index * EXHIBITION_LANGUAGE_HOVER_INTERVAL_MS;
+        const hoverEnd = hoverStart + EXHIBITION_LANGUAGE_HOVER_DURATION_MS;
+        return stepElapsedMs >= hoverStart && stepElapsedMs < hoverEnd ? [index] : [];
+      })
+    : [];
   const clickingDifference = step === 4 && progress >= 0.3 && progress < 0.38;
   const differencePanelOpen = step === 4 && progress >= 0.38;
 
@@ -398,9 +411,9 @@ function ExhibitionPage() {
     <main aria-label="Lema Exhibition guide" className="exhibition-font fixed inset-0 overflow-hidden bg-[var(--app-page-bg)] text-[var(--app-text)]">
       <style>{`@keyframes exhibition-word-focus { 0%, 35%, 85%, 100% { color: var(--app-neutral-400); } 45%, 75% { color: var(--app-text-strong); } } @media (prefers-reduced-motion: reduce) { .exhibition-word { animation: none !important; color: var(--app-text) !important; } }`}</style>
       <ExhibitionProgress step={step} progress={progress} onStepStart={startStep} />
-      <section className={`flex h-full flex-col items-center justify-center px-8 pt-18 pb-18 sm:px-14 ${hasVisual ? "gap-6" : ""}`} aria-live="polite">
+      <section className={`flex h-full flex-col items-center justify-center px-8 pt-8 pb-8  ${hasVisual ? "gap-[clamp(1.25rem,4vh,4rem)]" : ""}`} aria-live="polite">
         {hasVisual ? (
-          <div className="relative aspect-[4/3] h-[50vh] shrink-0 overflow-hidden rounded-3xl bg-neutral-100">
+          <div className="relative aspect-[4/3] h-[clamp(18rem,60svh,50rem)] max-w-[76vw] shrink-0 overflow-hidden rounded-3xl bg-neutral-100 [container-type:size]">
             {step === 1 ? (
               <div className="absolute inset-0 origin-bottom-right scale-150">
                 <ExhibitionMusicPrompt />
@@ -408,11 +421,11 @@ function ExhibitionPage() {
             ) : step === 4 ? (
               <ExhibitionPagePreview clickingDifference={clickingDifference} panelOpen={differencePanelOpen} />
             ) : (
-              <ExhibitionLyricsPrompt languageIndex={languageIndex} phase={lyricsPhase} />
+              <ExhibitionLyricsPrompt highlightedLanguageIndexes={highlightedLanguageIndexes} phase={lyricsPhase} />
             )}
           </div>
         ) : null}
-        <p className="max-w-5xl text-center text-5xl font-semibold leading-[1.75em] tracking-[-0.02em] sm:text-6xl">
+        <p className="max-w-[25ch] text-center text-[clamp(2.75rem,3.8vw,5rem)] font-semibold leading-[1.35em] tracking-[-0.03em]">
           {displayWords.map((word, index) => {
             const hasSpotifyIcon = step === 0 && index === 0;
             const hasLemaIcon = step === 1 && word === "Lema";

@@ -99,7 +99,7 @@ function sortByCreatedDesc<T extends { created_at: string }>(items: T[]) {
 function detectMobileLike() {
   if (typeof window === "undefined") return false;
 
-  return window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 768;
+  return window.innerWidth < 768;
 }
 
 function parsePinnedIds(raw: string | null) {
