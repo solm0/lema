@@ -432,7 +432,7 @@ function ExhibitionPage() {
                 <img
                   src={lemaAppIcon}
                   alt="Lema"
-                  className="ml-[0.14em] mr-[0.3em] h-[1.5em] w-[1.5em] rounded-[25%] shadow-lg"
+                  className="ml-[0.14em] mr-[0.3em] h-[2em] w-[2em] rounded-[25%] shadow-lg"
                 />
               ) : null}{index < displayWords.length - 1 && !hasInlineIcon ? " " : null}
             </span>
@@ -446,7 +446,10 @@ function ExhibitionPage() {
 
 function LandingRoutes() {
   const { pathname } = useLocation();
-  const isExhibition = pathname === PROD_EXHIBITION_PATH || pathname === DEV_EXHIBITION_PATH;
+  const normalizedPathname = pathname.replace(/\/+$/, "") || "/";
+  const isExhibition =
+    normalizedPathname === PROD_EXHIBITION_PATH ||
+    pathname === DEV_EXHIBITION_PATH;
 
   return (
     <>
