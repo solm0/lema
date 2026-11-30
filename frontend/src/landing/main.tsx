@@ -102,10 +102,15 @@ function ExhibitionProgress({
 }) {
   return (
     <div className="fixed inset-x-0 top-0 z-10 px-7 pt-8 sm:px-12 sm:pt-10" aria-label={`${step + 1} / ${EXHIBITION_STEPS.length}`}>
-      <div className="absolute left-7 top-8 flex size-[100px] items-center justify-center rounded-full bg-[var(--app-text-strong)] text-[2.5rem] font-semibold leading-none text-neutral-50 sm:left-12 sm:top-10" aria-label={`현재 ${step + 1}단계`}>
-        {step + 1}
+      <div className="absolute left-7 top-8 flex gap-7 items-center">
+        <p className="whitespace-pre-line text-2xl font-semibold leading-[1.35] text-[var(--app-text)] sm:left-12 sm:top-10">
+          {"전시된 태블릿에서\nLema를 체험해 보세요"}
+        </p>
+        <div className="flex size-[100px] items-center justify-center rounded-full bg-[var(--app-text-strong)] text-[2.5rem] font-semibold leading-none text-neutral-50 sm:left-[14rem] sm:top-10" aria-label={`현재 ${step + 1}단계`}>
+          {step + 1}
+        </div>
       </div>
-      <div className="mx-auto flex w-full max-w-5xl gap-4 pl-[8rem]">
+      <div className="mx-auto flex w-full max-w-5xl gap-4">
         {EXHIBITION_STEPS.map((_, index) => (
           <button
             key={index}
@@ -179,6 +184,15 @@ const EXHIBITION_PAGE_LINES = [
   "Wrapping her left arm around your right",
   "Ready to walk you through the night",
 ];
+const EXHIBITION_PAGE_STRONG_WORDS = new Set([
+  "years", "days", "makes", "difference", "babe", "look", "exactly", "same", "time",
+  "crossing", "legs", "diner", "raising", "coffee", "lips", "steam", "saw", "masterpiece",
+  "looks", "lot", "left", "arm", "around", "right",
+]);
+
+function exhibitionWordKey(surface: string) {
+  return surface.replaceAll(/[^a-z]/gi, "").toLowerCase();
+}
 type LyricsPromptPhase =
   | "scan"
   | "unselected"
@@ -265,7 +279,7 @@ function ExhibitionLyricsPrompt({
         </div>
       </div>
       <div className="w-full">
-        <span className={`inline-flex h-[9.375cqw] w-full items-center justify-center rounded-full px-[2.5cqw] text-[3.28125cqw] font-medium transition-all duration-500 ease-in-out ${
+        <span className={`inline-flex h-[9.375cqw] w-full items-center justify-center rounded-full px-[2.5cqw] text-[3.28125cqw] font-semibold transition-all duration-500 ease-in-out ${
           showGoToPage
             ? goClassName
             : languageSelected
@@ -321,11 +335,19 @@ function ExhibitionPagePreview({ clickingDifference, panelOpen }: { clickingDiff
           pageMetadata={[]}
           horizontalAlign="left"
           textAlign="left"
-          getTokenClassName={({ token }) => token.lemma === "difference" && clickingDifference ? "scale-80" : undefined}
+          getTokenClassName={({ token }) => {
+            const word = exhibitionWordKey(token.surface);
+            if (word === "difference" && clickingDifference) {
+              return "scale-80 transition-all duration-500 ease-in-out exhibition-difference-pulse !font-bold !text-[var(--app-text)]";
+            }
+            return EXHIBITION_PAGE_STRONG_WORDS.has(word)
+              ? "!font-bold !text-[var(--app-text)]"
+              : undefined;
+          }}
         />
       </div>
-      <aside className={`shrink-0 overflow-hidden border-l border-[var(--app-border)] bg-[var(--app-surface-raised)] transition-[width,opacity] duration-500 ease-in-out ${panelOpen ? "w-[42%] opacity-100" : "w-0 opacity-0"}`}>
-        <div className="h-full min-w-[15rem]">
+      <aside className={`exhibition-page-sidebar shrink-0 overflow-hidden border-l border-[var(--app-border)] !bg-[var(--app-surface-raised)] transition-[width,opacity] duration-500 ease-in-out ${panelOpen ? "w-[42%] opacity-100" : "w-0 opacity-0"}`}>
+        <div className="h-full min-w-[15rem] bg-[var(--app-surface-raised)]">
           <Desk initialLemma={differenceData} language="en" onToggleInterest={async () => undefined} saveUserExample={false} />
         </div>
       </aside>
@@ -404,16 +426,19 @@ function ExhibitionPage() {
         return stepElapsedMs >= hoverStart && stepElapsedMs < hoverEnd ? [index] : [];
       })
     : [];
-  const clickingDifference = step === 4 && progress >= 0.3 && progress < 0.38;
-  const differencePanelOpen = step === 4 && progress >= 0.38;
+  const clickingDifference = step === 4 && progress >= 0.15 && progress < 0.2;
+  const differencePanelOpen = step === 4 && progress >= 0.2;
 
   return (
     <main aria-label="Lema Exhibition guide" className="exhibition-font fixed inset-0 overflow-hidden bg-[var(--app-page-bg)] text-[var(--app-text)]">
-      <style>{`@keyframes exhibition-word-focus { 0%, 35%, 85%, 100% { color: var(--app-neutral-400); } 45%, 75% { color: var(--app-text-strong); } } @media (prefers-reduced-motion: reduce) { .exhibition-word { animation: none !important; color: var(--app-text) !important; } }`}</style>
+      <style>{`@keyframes exhibition-word-focus { 0%, 35%, 85%, 100% { color: var(--app-neutral-400); } 45%, 75% { color: var(--app-text-strong); } } @keyframes exhibition-difference-pulse { from { transform: scale(.8); opacity: .7; } to { transform: scale(1.8); opacity: 0; } } .exhibition-difference-pulse { position: relative; isolation: isolate; } .exhibition-difference-pulse::before { position: absolute; z-index: -1; inset: -.18em -.35em; border-radius: 9999px; background: color-mix(in srgb, var(--app-accent) 22%, transparent); content: ""; animation: exhibition-difference-pulse 500ms ease-out forwards; } .exhibition-page-sidebar .font-medium { font-weight: 600; } @media (prefers-reduced-motion: reduce) { .exhibition-word { animation: none !important; color: var(--app-text) !important; } .exhibition-difference-pulse::before { animation: none; } }`}</style>
       <ExhibitionProgress step={step} progress={progress} onStepStart={startStep} />
       <section className={`flex h-full flex-col items-center justify-center px-8 pt-8 pb-8  ${hasVisual ? "gap-[clamp(1.25rem,4vh,4rem)]" : ""}`} aria-live="polite">
         {hasVisual ? (
-          <div className="relative aspect-[4/3] h-[clamp(18rem,60svh,50rem)] max-w-[76vw] shrink-0 overflow-hidden rounded-3xl bg-neutral-100 [container-type:size]">
+          <div
+            className="relative aspect-[4/3] max-w-[76vw] shrink-0 overflow-hidden rounded-3xl bg-neutral-100 [container-type:size]"
+            style={{ height: step === 1 ? "calc(clamp(18rem, 60svh, 50rem) - clamp(5.5rem, 7.6vw, 10rem))" : "clamp(18rem, 60svh, 50rem)" }}
+          >
             {step === 1 ? (
               <div className="absolute inset-0 origin-bottom-right scale-150">
                 <ExhibitionMusicPrompt />
@@ -423,13 +448,15 @@ function ExhibitionPage() {
             ) : (
               <ExhibitionLyricsPrompt highlightedLanguageIndexes={highlightedLanguageIndexes} phase={lyricsPhase} />
             )}
+            {step >= 1 ? <div className="pointer-events-none absolute inset-0 z-10 rounded-3xl shadow-[inset_0_0_24px_rgba(0,0,0,0.045)]" /> : null}
           </div>
         ) : null}
-        <p className="max-w-[25ch] text-center text-[clamp(2.75rem,3.8vw,5rem)] font-semibold leading-[1.35em] tracking-[-0.03em]">
+        <p className="max-w-[25ch] text-center text-[clamp(2.75rem,3.8vw,5rem)] font-semibold leading-[2em] tracking-[-0.03em]">
           {displayWords.map((word, index) => {
             const hasSpotifyIcon = step === 0 && index === 0;
             const hasLemaIcon = step === 1 && word === "Lema";
             const hasInlineIcon = hasSpotifyIcon || hasLemaIcon;
+            const breakAfterWord = step === 0 && word === "열어";
 
             return (
             <span key={`${step}-${word}-${index}`} className={hasInlineIcon ? "inline-flex items-center" : undefined}>
@@ -448,6 +475,7 @@ function ExhibitionPage() {
                   className="ml-[0.14em] mr-[0.3em] h-[2em] w-[2em] rounded-[25%] shadow-lg"
                 />
               ) : null}{index < displayWords.length - 1 && !hasInlineIcon ? " " : null}
+              {breakAfterWord ? <br /> : null}
             </span>
             );
           })}
