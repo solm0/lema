@@ -56,6 +56,7 @@ import {
   uninstallNativePack,
 } from "./nativeLanguagePack";
 import { PACK_CATALOG } from "./generated/packCatalog";
+import { isDemoMode } from "./components/useSettings";
 
 const DEFAULT_CENTRAL_API = "https://lema.solmi.wiki/api";
 const DEFAULT_ELECTRON_LOCAL_API = "http://localhost:8010/api";
@@ -550,6 +551,10 @@ let nativeLookupProfileRefreshAt = 0;
 let nativeLookupProfileRefresh: Promise<void> | null = null;
 
 async function getNativeLookupProfile() {
+  if (isDemoMode()) {
+    return {};
+  }
+
   if (Date.now() - nativeLookupProfileRefreshAt >= NATIVE_LOOKUP_PROFILE_REFRESH_MS) {
     nativeLookupProfileRefresh ??= getLemmaProfile()
       .catch(() => undefined)

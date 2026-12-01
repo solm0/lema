@@ -123,6 +123,10 @@ function updateSettings(
   });
 }
 
+export function isDemoMode() {
+  return loadSettings().demo_mode;
+}
+
 export function useSettings() {
   const [settings, setSettings] =
     useState<AppSettings>(loadSettings);
