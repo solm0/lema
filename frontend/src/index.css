@@ -411,6 +411,43 @@ h3 {
   --color-pos-highlight: var(--app-pos-highlight);
 }
 
+/* Tailwind v4 uses color-mix() for color/opacity utilities. Its opaque
+ * fallback is wrong in older Android WebViews, so only there we replace every
+ * used alpha utility with a classic rgba() value resolved from the theme. */
+.legacy-alpha-colors .bg-neutral-50\/70 { background-color: rgba(var(--app-neutral-50-rgb), .70) !important; }
+.legacy-alpha-colors .bg-neutral-50\/80 { background-color: rgba(var(--app-neutral-50-rgb), .80) !important; }
+.legacy-alpha-colors .bg-neutral-50\/85 { background-color: rgba(var(--app-neutral-50-rgb), .85) !important; }
+.legacy-alpha-colors .bg-neutral-50\/95 { background-color: rgba(var(--app-neutral-50-rgb), .95) !important; }
+.legacy-alpha-colors .bg-neutral-100\/70 { background-color: rgba(var(--app-neutral-100-rgb), .70) !important; }
+.legacy-alpha-colors .bg-neutral-200\/30 { background-color: rgba(var(--app-neutral-200-rgb), .30) !important; }
+.legacy-alpha-colors .bg-neutral-200\/50 { background-color: rgba(var(--app-neutral-200-rgb), .50) !important; }
+.legacy-alpha-colors .bg-neutral-200\/55 { background-color: rgba(var(--app-neutral-200-rgb), .55) !important; }
+.legacy-alpha-colors .bg-neutral-200\/70 { background-color: rgba(var(--app-neutral-200-rgb), .70) !important; }
+.legacy-alpha-colors .bg-neutral-200\/80 { background-color: rgba(var(--app-neutral-200-rgb), .80) !important; }
+.legacy-alpha-colors .bg-neutral-200\/90 { background-color: rgba(var(--app-neutral-200-rgb), .90) !important; }
+.legacy-alpha-colors .bg-neutral-300\/50 { background-color: rgba(var(--app-neutral-300-rgb), .50) !important; }
+.legacy-alpha-colors .bg-neutral-400\/10 { background-color: rgba(var(--app-neutral-400-rgb), .10) !important; }
+.legacy-alpha-colors .bg-neutral-400\/15 { background-color: rgba(var(--app-neutral-400-rgb), .15) !important; }
+.legacy-alpha-colors .bg-neutral-400\/20 { background-color: rgba(var(--app-neutral-400-rgb), .20) !important; }
+.legacy-alpha-colors .bg-neutral-700\/40 { background-color: rgba(var(--app-neutral-700-rgb), .40) !important; }
+.legacy-alpha-colors .bg-neutral-900\/20 { background-color: rgba(var(--app-neutral-900-rgb), .20) !important; }
+.legacy-alpha-colors .bg-accent\/10 { background-color: rgba(var(--app-accent-rgb), .10) !important; }
+.legacy-alpha-colors .bg-accent\/15 { background-color: rgba(var(--app-accent-rgb), .15) !important; }
+.legacy-alpha-colors .bg-accent\/20 { background-color: rgba(var(--app-accent-rgb), .20) !important; }
+.legacy-alpha-colors .bg-red-200\/30 { background-color: rgba(var(--app-red-200-rgb), .30) !important; }
+.legacy-alpha-colors .bg-green-200\/60 { background-color: rgba(var(--app-green-200-rgb), .60) !important; }
+.legacy-alpha-colors .bg-yellow-200\/50 { background-color: rgba(var(--app-warning-subtle-rgb), .50) !important; }
+.legacy-alpha-colors .bg-yellow-400\/30 { background-color: rgba(var(--app-warning-rgb), .30) !important; }
+.legacy-alpha-colors .border-neutral-200\/50 { border-color: rgba(var(--app-neutral-200-rgb), .50) !important; }
+.legacy-alpha-colors .border-neutral-200\/60 { border-color: rgba(var(--app-neutral-200-rgb), .60) !important; }
+.legacy-alpha-colors .border-neutral-300\/30 { border-color: rgba(var(--app-neutral-300-rgb), .30) !important; }
+.legacy-alpha-colors .border-neutral-300\/50 { border-color: rgba(var(--app-neutral-300-rgb), .50) !important; }
+.legacy-alpha-colors .border-green-200\/70 { border-color: rgba(var(--app-green-200-rgb), .70) !important; }
+.legacy-alpha-colors .text-neutral-50\/70 { color: rgba(var(--app-neutral-50-rgb), .70) !important; }
+.legacy-alpha-colors .text-neutral-700\/80 { color: rgba(var(--app-neutral-700-rgb), .80) !important; }
+.legacy-alpha-colors .text-green-700\/50 { color: rgba(var(--app-green-700-rgb), .50) !important; }
+.legacy-alpha-colors .text-green-800\/60 { color: rgba(var(--app-green-800-rgb), .60) !important; }
+
 html,
 body {
   min-height: 100%;

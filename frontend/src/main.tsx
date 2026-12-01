@@ -8,6 +8,7 @@ import {
 } from './components/useTheme.tsx'
 import { I18nProvider, resolveInitialLocale } from './i18n.tsx'
 import { initializeAuthSession } from './authSession.ts'
+import { installAlphaColorCompatibility } from './alphaColorCompat.ts'
 
 async function bootstrap() {
   try {
@@ -18,6 +19,7 @@ async function bootstrap() {
   }
 
   applyTheme("system")
+  installAlphaColorCompatibility()
   const initialLocale = resolveInitialLocale()
 
   createRoot(document.getElementById('root')!).render(
